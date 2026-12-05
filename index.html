@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directorio de clientes · DeiWorld</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#152338;font:15px system-ui,sans-serif}
+header{background:#102539;color:white;padding:42px max(5vw,20px) 36px}header strong{color:#8ce4d0;letter-spacing:.08em}h1{font-size:clamp(2rem,5vw,3.8rem);letter-spacing:-.05em;margin:10px 0 4px}header p{color:#c3d6e5;margin:0}
+main{width:min(1300px,90%);margin:26px auto}.toolbar,.actions,.card-top,.links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}
+button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padding:10px 13px;background:white;color:inherit}button{cursor:pointer}button:hover,a:hover{background:#d9f3ed}.primary{background:#006b5d;color:white;border-color:#006b5d;font-weight:650}.primary:hover{background:#00574c}.count{color:#475b6d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card h2{flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:13px}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
+</style>
+<header><strong>DEIWORLD</strong><h1>Directorio de clientes</h1><p>Accesos a ERP, Track &amp; Trace y portales de clientes</p></header>
+<main><div class="toolbar">
+<input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, servidor o NameSpace…">
+<select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
+<button id="backup">Exportar JSON</button><button id="restore">Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="add" class="primary">+ Cliente</button></div>
+<p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><section class="grid" id="cards" aria-label="Clientes"></section></main>
+<dialog id="editor"><form id="form"><h2 id="modalTitle"></h2>
+<label>Nombre del cliente<input id="name" required></label>
+<div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
+<p id="error" class="error" role="alert"></p>
+<div class="actions"><button class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button><button type="button" class="danger" id="remove">Eliminar cliente</button></div></form></dialog>
+<script>
+const source = `Horizon Cargo International|Wnt91|horizon
+Amalgama Export|Wnt83|amalgama|WNDNewAmalgama.csp
+Across Logistics|Wnt83|acrosslogistics||AbleTrans=WATAcross.csp
+Bas & Josa|Wnt83|basjosa|WNDNewBasJosa.csp|AbleTrans=WATBasJosa.csp
+Besco Cargo|Wnt82|express|WNDNewExpress.csp
+FWD Condal|Wnt91|condal|wndnewcondal.csp
+TGL Spain|Wnt91|tglspain|WNDNewTGLSPAIN.csp
+Krom Global|Wnt87|krom|WNDNewKrom.csp
+Antares|Wnt89|antares|WNDNewAntares.csp
+CST Grupo|Wnt89|cstgrupo
+Milsped Romania|Wnt82|milsped|WNDNewMilsped.csp
+SSC Aduanas|Wnt89|sscaduanas|wndnewsscaduanas.csp
+Smart Logistics|Wnt82|smartlogistics|WNDNewSmartLogistics.csp
+Eurise K|Wnt89|eurisek|wndneweurisek.csp
+LFS Europe|Wnt88|lfs|WNDNewLFS.csp
+Intraco|Wnt88|intraco|WNDNewIntraco.csp
+Essen Cargo|Wnt88|essen
+Ikar Cargo|Wnt88|ikar
+4PL Oceanus|Wnt88|oceanus4pl|WNDNewOceanus4pl.csp
+Yekkan|Wnt87|yekkan|WNDNewYekkan.csp
+M-Forwarding|Wnt88|mfwd|WNDNewMFwd.csp
+Grup MET|Wnt88|grupmet|WNDNewGrupMet.csp
+Atilogic Freight|Wnt88|atilogic|grupmet@WNDNewAtilogic.csp
+Ibercondor||ibercondor
+Asthon Cargo Valencia|Wnt87|asthonval|WNDNewAsthonVal.csp
+Asthon Cargo Bio|Wnt89|asthoncargobio|WNDNewAsthonCargo.csp
+Transfwd|Wnt209|transfwd|WNDNewTransfwd.csp
+Manuport|Wnt82|continentalwl|WNDNewContinental.csp
+Aduexpress||aduexpres
+Fracht Project||projectlogistics|WNDNewProjectLogistics.csp
+Vesta||vesta|wndnewvesta.csp
+MBA Freight Solutions|Wnt91|mbafreight|WNDNewMBAFreight.csp
+Mercury Cargo||mercurycargo|WNDNewMercurycargo.csp
+EPS Container Line|Wnt209|epscontainer|WNDNewEPSContainer.csp
+TVS Logistics||tvs|WNDNewTVS.csp
+Tracosa Aduanas||tracosa|wndnewtracosa.csp
+FS Shipping|Wnt82|fsshipping|WNDNewShipping.csp|AbleTrans=eshipping@WATEShipping.csp
+E-Shipping Containers|Wnt87|eshipping|WNDNewEShipping.csp
+Cargojet|Wnt89|cargojet|WNDNewCargojet.csp
+Transcoma Global Logistics||http://10.247.18.200/csp/deiwcsp/deiw060001/wdeinewage.csp|http://tracking.transcomalogistics.com/csp/deiwcsp/deiwrci/DEIWMenuClients.csp
+Silvertrans Tránsitos y Aduanas||http://10.247.18.200/csp/deiwcsp/deiw060001/wdeinewsvt.csp
+Lantia Marítima||lantia
+ILX Forwarding|Wnt208|ilxforwarding|WNDNewILXForwarding.csp
+Total Freight|Wnt87|totalfreight
+Total Freight 2020|Wnt90|tfw|WNDNewTFW.csp
+Total Fresh|Wnt90|totalfresh|WNDNewTotalFresh.csp
+Trisaga LG Logistics|Wnt208|3lg||CRM=WNDNew3LG.csp
+Salvat Logistic Projects|Wnt82|tprojects|WNDNewSalvat.csp
+Losma Logistics|Wnt209|losma|WNDNewLosma.csp
+BayPort Global Supplies|Wnt82|bayport||Acceso IP=http://185.71.31.41/csp/deiwcsp/deiw060001/wdeiwbayport.csp
+Kastel Cargo|Wnt87|kastelcargo|WNDNewKastel.csp
+Total Pharma||tfp
+Euro24|Wnt88|euro24
+PdP DeiWorld|Wnt83 · WSTAR|demopruebas
+Fleteval||fleteval
+Net Cargo||||Portal=https://netcargo.deiworld.es/csp/deiwcsp/netcargo/WNetCargo.csp
+PSG|Wnt91|psg|WNDNewPSG.csp`;
+const types = ['ERP','Track & Trace','AbleTrans','CRM','Acceso IP','Portal'];
+const initial = source.split('\n').map((line, index) => {
+  const [name,server,domain,tracking,...extra] = line.split('|');
+  const root = host => 'https://' + host + '.deiworld.es/';
+  const resolve = value => {
+    if (value.startsWith('http')) return value;
+    const [host,path] = value.includes('@') ? value.split('@') : [domain,value];
+    return root(host) + 'csp/deiwcsp/deiw060001/' + path;
+  };
+  const links = [];
+  if (domain) links.push({type:'ERP',url:domain.startsWith('http') ? domain : root(domain)});
+  if (tracking) links.push({type:'Track & Trace',url:resolve(tracking)});
+  for (const entry of extra) {
+    const split = entry.indexOf('=');
+    links.push({type:entry.slice(0,split),url:resolve(entry.slice(split+1))});
+  }
+  for (const link of links) {
+    link.server = server.split(' · ')[0];
+    link.namespace = '';
+    if (link.type === 'ERP' && domain === 'asthonval') link.namespace = 'WASTHONVAL';
+    if (link.type === 'ERP' && domain === 'demopruebas') link.namespace = 'WSTAR';
+  }
+  return {id:String(index),name,server:server.split(' · ')[0],links};
+});
+const $ = id => document.getElementById(id);
+const key = 'deiworld-directorio-v1';
+let clients = initial;
+let editing = null;
+const safeUrl = value => {
+  try { return ['http:','https:'].includes(new URL(value).protocol); }
+  catch { return false; }
+};
+const valid = data => Array.isArray(data) && new Set(data.map(c=>c?.id)).size === data.length && data.every(c =>
+  typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim() && typeof c.server === 'string' &&
+  Array.isArray(c.links) && c.links.length && c.links.every(l => types.includes(l?.type) && typeof l.url === 'string' && safeUrl(l.url) &&
+    (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string')));
+try {
+  const stored = JSON.parse(localStorage.getItem(key));
+  if (valid(stored)) clients = stored;
+} catch { $('status').textContent = 'No se pudieron leer los datos guardados.'; }
+function save(next) {
+  try { localStorage.setItem(key,JSON.stringify(next)); }
+  catch { throw new Error('El navegador no ha podido guardar los cambios.'); }
+  clients = next;
+  render();
+}
+function element(tag,text,className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+const alphabetical = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+function render() {
+  const query = normalize($('search').value.trim());
+  const type = $('type').value;
+  const shown = clients.flatMap(c => c.links
+    .filter(l => (!type || l.type === type) && query.split(/\s+/).every(word =>
+      normalize([c.name,l.server ?? c.server,l.namespace ?? '',l.type,l.url].join(' ')).includes(word)))
+    .map(l => ({c,l})))
+    .sort((a,b) => alphabetical.compare(a.c.name,b.c.name) || alphabetical.compare(a.l.type,b.l.type));
+  const total = clients.reduce((sum,c)=>sum+c.links.length,0);
+  $('count').textContent = shown.length + ' de ' + total + ' accesos · ' + clients.length + ' clientes';
+  $('cards').replaceChildren();
+  if (!shown.length) $('cards').append(element('p','No hay accesos que mostrar.'));
+  for (const {c,l} of shown) {
+    const card = element('article','','card');
+    const top = element('div','','card-top');
+    const edit = element('button','Editar');
+    edit.setAttribute('aria-label','Editar ' + c.name + ' · ' + l.type);
+    edit.onclick = () => openEditor(c,c.links.indexOf(l));
+    top.append(element('span',c.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(),'initial'),element('h2',c.name),edit);
+    const meta = element('dl','','meta');
+    for (const [label,value] of [['Tipo',l.type],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]]) {
+      const row = element('div','');
+      row.append(element('dt',label),element('dd',value || 'Pendiente'));
+      meta.append(row);
+    }
+    const links = element('div','','links');
+    const link = element('a','Abrir ' + l.type + ' ↗');
+    link.href = l.url;
+    link.title = l.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    links.append(link);
+    card.append(top,meta,element('p',new URL(l.url).hostname,'meta'),links);
+    $('cards').append(card);
+  }
+}
+function addField(link = {type:'ERP',url:''}, inheritedServer = '') {
+  const row = document.createElement('fieldset');
+  const type = document.createElement('select');
+  for (const item of types) type.append(new Option(item,item));
+  type.value = link.type;
+  const url = document.createElement('input');
+  url.type = 'url';
+  url.required = true;
+  url.value = link.url;
+  url.placeholder = 'https://…';
+  const remove = element('button','Quitar');
+  remove.type = 'button';
+  remove.onclick = () => row.remove();
+  const kindLabel = element('label','Tipo');
+  const urlLabel = element('label','URL');
+  kindLabel.append(type);
+  urlLabel.append(url);
+  const serverLabel = element('label','Servidor');
+  const server = document.createElement('input');
+  server.name = 'server';
+  server.placeholder = 'Ej. Svr01';
+  server.value = link.server ?? inheritedServer;
+  serverLabel.append(server);
+  const namespaceLabel = element('label','NameSpace');
+  const namespace = document.createElement('input');
+  namespace.name = 'namespace';
+  namespace.value = link.namespace ?? '';
+  namespaceLabel.append(namespace);
+  row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,remove);
+  $('fields').append(row);
+}
+function openEditor(client, linkIndex) {
+  editing = client?.id ?? null;
+  $('modalTitle').textContent = client ? 'Editar cliente' : 'Nuevo cliente';
+  $('name').value = client?.name ?? '';
+  $('fields').replaceChildren();
+  $('error').textContent = '';
+  $('remove').hidden = !client;
+  for (const link of client?.links ?? [undefined]) addField(link, client?.server);
+  $('editor').showModal();
+  if (linkIndex !== undefined) $('fields').children[linkIndex].querySelector('[name=server]').focus();
+}
+$('search').oninput = render;
+$('type').onchange = render;
+$('add').onclick = () => openEditor();
+$('cancel').onclick = () => $('editor').close();
+$('addLink').onclick = () => addField();
+$('form').onsubmit = event => {
+  event.preventDefault();
+  const id = editing ?? (Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const name = $('name').value.trim();
+  const server = '';
+  const links = Array.from($('fields').children,row=>({type:row.querySelector('select').value,url:row.querySelector('input[type=url]').value.trim(),server:row.querySelector('[name=server]').value.trim(),namespace:row.querySelector('[name=namespace]').value.trim()}));
+  try {
+    const client = {id,name,server,links};
+    if (!valid([client])) throw new Error('Indica un nombre y al menos un acceso con URL HTTP o HTTPS.');
+    save(editing === null ? [...clients,client] : clients.map(c=>c.id===id ? client : c));
+    $('editor').close();
+  } catch (error) { $('error').textContent = error.message; }
+};
+$('remove').onclick = () => {
+  if (!confirm('¿Eliminar este cliente y sus accesos?')) return;
+  try { save(clients.filter(c=>c.id!==editing)); $('editor').close(); }
+  catch (error) { $('error').textContent = error.message; }
+};
+$('backup').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(clients,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'deiworld-clientes.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('restore').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!valid(data)) throw new Error('Selecciona un JSON válido exportado desde este directorio.');
+    if (!confirm('¿Reemplazar el directorio por los ' + data.length + ' clientes del archivo?')) return;
+    save(data);
+    $('status').textContent = 'Directorio importado.';
+  } catch (error) { $('status').textContent = error.message; }
+};
+render();
+</script>
+</html>
