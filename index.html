@@ -6,7 +6,7 @@
 header{background:#102539;color:white;padding:42px max(5vw,20px) 36px}header strong{color:#8ce4d0;letter-spacing:.08em}h1{font-size:clamp(2rem,5vw,3.8rem);letter-spacing:-.05em;margin:10px 0 4px}header p{color:#c3d6e5;margin:0}
 main{width:min(1300px,90%);margin:26px auto}.toolbar,.actions,.card-top,.links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}
 button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padding:10px 13px;background:white;color:inherit}button{cursor:pointer}button:hover,a:hover{background:#d9f3ed}.primary{background:#006b5d;color:white;border-color:#006b5d;font-weight:650}.primary:hover{background:#00574c}.count{color:#475b6d}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card h2{flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:13px}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card-logo{display:flex;align-items:center;justify-content:center;flex:none;width:62px;height:36px}.card-logo img:not([hidden]){display:block;width:100%;height:100%;object-fit:contain}.card h2{overflow-wrap:anywhere;flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:13px}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
 </style>
 <header><strong>DEIWORLD</strong><h1>Directorio de clientes</h1><p>Accesos a ERP, Track &amp; Trace y portales de clientes</p></header>
 <main><div class="toolbar">
@@ -17,7 +17,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><section class="grid" id="cards" aria-label="Clientes"></section></main>
 <dialog id="editor"><form id="form"><h2 id="modalTitle"></h2>
 <label>Nombre del cliente<input id="name" required></label>
-<div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
+<label>URL del logo<input type="url" id="logo" placeholder="https://…"></label><div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
 <p id="error" class="error" role="alert"></p>
 <div class="actions"><button class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button><button type="button" class="danger" id="remove">Eliminar cliente</button></div></form></dialog>
 <script>
@@ -85,6 +85,70 @@ const knownGroups = new Map([
   ['https://sscaduanas.deiworld.es/csp/deiwcsp/deiw060001/wndnewsscaduanas.csp', 'SSC'],
   ['https://asthonval.deiworld.es/', 'ASTHONVAL']
 ]);
+const clientLogos = new Map([
+  ["https://horizon.deiworld.es/", "https://horizon.deiworld.es/csp/deiwcsp/deiwjs/Login/LOGO-HCI.png"],
+  ["https://acrosslogistics.deiworld.es/", "https://acrosslogistics.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoAcross.jpg"],
+  ["https://acrosslogistics.deiworld.es/csp/deiwcsp/deiw060001/WATAcross.csp", "https://acrosslogistics.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoAcross.jpg"],
+  ["https://express.deiworld.es/", "https://express.deiworld.es/csp/deiwcsp/deiwjs/Login/logoBC.jpg"],
+  ["https://express.deiworld.es/csp/deiwcsp/deiw060001/WNDNewExpress.csp", "https://express.deiworld.es/csp/deiwcsp/deiwjs/Login/logoBC.jpg"],
+  ["https://tglspain.deiworld.es/", "https://tglspain.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoTGLSpain.jpg"],
+  ["https://tglspain.deiworld.es/csp/deiwcsp/deiw060001/WNDNewTGLSPAIN.csp", "https://tglspain.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoTGLSpain.jpg"],
+  ["https://krom.deiworld.es/", "https://krom.deiworld.es/csp/deiwcsp/deiwrci/Rec/I/Logos/KROM/LogoKromTT.png"],
+  ["https://krom.deiworld.es/csp/deiwcsp/deiw060001/WNDNewKrom.csp", "https://krom.deiworld.es/csp/deiwcsp/deiwrci/Rec/I/Logos/KROM/LogoKromTT.png"],
+  ["https://antares.deiworld.es/", "https://antares.deiworld.es/csp/deiwcsp/deiwrecursos/ANTARES/1/BUE/LogoAntaresBue.png"],
+  ["https://antares.deiworld.es/csp/deiwcsp/deiw060001/WNDNewAntares.csp", "https://antares.deiworld.es/csp/deiwcsp/deiwrecursos/ANTARES/1/BUE/LogoAntaresBue.png"],
+  ["https://cstgrupo.deiworld.es/", "https://cstgrupo.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoCST.jpg"],
+  ["https://lfs.deiworld.es/", "https://lfs.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogolfseu.png"],
+  ["https://lfs.deiworld.es/csp/deiwcsp/deiw060001/WNDNewLFS.csp", "https://lfs.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogolfseu.png"],
+  ["https://intraco.deiworld.es/", "https://intraco.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoIntraco.jpg"],
+  ["https://intraco.deiworld.es/csp/deiwcsp/deiw060001/WNDNewIntraco.csp", "https://intraco.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoIntraco.jpg"],
+  ["https://oceanus4pl.deiworld.es/", "https://oceanus4pl.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoOCE4PL.jpg"],
+  ["https://oceanus4pl.deiworld.es/csp/deiwcsp/deiw060001/WNDNewOceanus4pl.csp", "https://oceanus4pl.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoOCE4PL.jpg"],
+  ["https://yekkan.deiworld.es/", "https://yekkan.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoYekkan.png"],
+  ["https://yekkan.deiworld.es/csp/deiwcsp/deiw060001/WNDNewYekkan.csp", "https://yekkan.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoYekkan.png"],
+  ["https://mfwd.deiworld.es/", "https://mfwd.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoMFwd.jpg"],
+  ["https://mfwd.deiworld.es/csp/deiwcsp/deiw060001/WNDNewMFwd.csp", "https://mfwd.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoMFwd.jpg"],
+  ["https://grupmet.deiworld.es/", "https://grupmet.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/GMLogo20Arec.jpg"],
+  ["https://grupmet.deiworld.es/csp/deiwcsp/deiw060001/WNDNewGrupMet.csp", "https://grupmet.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/GMLogo20Arec.jpg"],
+  ["https://continentalwl.deiworld.es/", "https://continentalwl.deiworld.es/csp/deiwcsp/deiwrci/Rec/I/Logos/TTContGris320.jpg"],
+  ["https://continentalwl.deiworld.es/csp/deiwcsp/deiw060001/WNDNewContinental.csp", "https://continentalwl.deiworld.es/csp/deiwcsp/deiwrci/Rec/I/Logos/TTContGris320.jpg"],
+  ["https://projectlogistics.deiworld.es/", "https://projectlogistics.deiworld.es/csp/deiwcsp/deiwrecursos/PROJECTS/LOGO.jpg"],
+  ["https://projectlogistics.deiworld.es/csp/deiwcsp/deiw060001/WNDNewProjectLogistics.csp", "https://projectlogistics.deiworld.es/csp/deiwcsp/deiwrecursos/PROJECTS/LOGO.jpg"],
+  ["https://vesta.deiworld.es/", "https://vesta.deiworld.es/csp/deiwcsp/deiwjs/login/Logo_VESTA.jpg"],
+  ["https://vesta.deiworld.es/csp/deiwcsp/deiw060001/wndnewvesta.csp", "https://vesta.deiworld.es/csp/deiwcsp/deiwjs/login/Logo_VESTA.jpg"],
+  ["https://mbafreight.deiworld.es/", "https://mbafreight.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoMBA2.jpg"],
+  ["https://mbafreight.deiworld.es/csp/deiwcsp/deiw060001/WNDNewMBAFreight.csp", "https://mbafreight.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoMBA2.jpg"],
+  ["https://mercurycargo.deiworld.es/", "https://mercurycargo.deiworld.es/csp/deiwcsp/deiwrecursos/MERCURY/1/VLC/LogoMER002.jpg"],
+  ["https://mercurycargo.deiworld.es/csp/deiwcsp/deiw060001/WNDNewMercurycargo.csp", "https://mercurycargo.deiworld.es/csp/deiwcsp/deiwrecursos/MERCURY/1/VLC/LogoMER002.jpg"],
+  ["https://epscontainer.deiworld.es/", "https://epscontainer.deiworld.es/csp/deiwcsp/deiwrci/Rec/I/Logos/EPSCONTAINER/EPSLOGOTT.jpg"],
+  ["https://epscontainer.deiworld.es/csp/deiwcsp/deiw060001/WNDNewEPSContainer.csp", "https://epscontainer.deiworld.es/csp/deiwcsp/deiwrci/Rec/I/Logos/EPSCONTAINER/EPSLOGOTT.jpg"],
+  ["https://tvs.deiworld.es/", "https://tvs.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoTVS.jpg"],
+  ["https://tvs.deiworld.es/csp/deiwcsp/deiw060001/WNDNewTVS.csp", "https://tvs.deiworld.es/csp/deiwcsp/deiwrci/Rec/Clients/TTLogoTVS.jpg"],
+  ["https://tracosa.deiworld.es/", "https://tracosa.deiworld.es/csp/deiwcsp/deiwrci/Rec/logotracosanou.jpg"],
+  ["https://tracosa.deiworld.es/csp/deiwcsp/deiw060001/wndnewtracosa.csp", "https://tracosa.deiworld.es/csp/deiwcsp/deiwrci/Rec/logotracosanou.jpg"],
+  ["https://cargojet.deiworld.es/", "https://cargojet.deiworld.es/csp/deiwcsp/deiwjs/Login/NouLogoCargojet.png"],
+  ["https://cargojet.deiworld.es/csp/deiwcsp/deiw060001/WNDNewCargojet.csp", "https://cargojet.deiworld.es/csp/deiwcsp/deiwjs/Login/NouLogoCargojet.png"],
+  ["https://ilxforwarding.deiworld.es/", "https://ilxforwarding.deiworld.es/csp/deiwcsp/deiwjs/Login/Logo_ILXv2.jpg"],
+  ["https://ilxforwarding.deiworld.es/csp/deiwcsp/deiw060001/WNDNewILXForwarding.csp", "https://ilxforwarding.deiworld.es/csp/deiwcsp/deiwjs/Login/Logo_ILXv2.jpg"],
+  ["https://totalfresh.deiworld.es/", "https://totalfresh.deiworld.es/csp/deiwcsp/deiwrci/Rec/LogoTotalFresh.png"],
+  ["https://totalfresh.deiworld.es/csp/deiwcsp/deiw060001/WNDNewTotalFresh.csp", "https://totalfresh.deiworld.es/csp/deiwcsp/deiwrci/Rec/LogoTotalFresh.png"],
+  ["https://3lg.deiworld.es/", "https://3lg.deiworld.es/csp/deiwcsp/deiwjs/Login/logo-vermell-151.jpg"],
+  ["https://3lg.deiworld.es/csp/deiwcsp/deiw060001/WNDNew3LG.csp", "https://3lg.deiworld.es/csp/deiwcsp/deiwjs/Login/logo-vermell-151.jpg"],
+  ["https://tprojects.deiworld.es/", "https://tprojects.deiworld.es/csp/deiwcsp/deiwrecursos/TPROJECTS/1/BCN/LogoProjects2.jpg"],
+  ["https://tprojects.deiworld.es/csp/deiwcsp/deiw060001/WNDNewSalvat.csp", "https://tprojects.deiworld.es/csp/deiwcsp/deiwrecursos/TPROJECTS/1/BCN/LogoProjects2.jpg"],
+  ["https://losma.deiworld.es/", "https://losma.deiworld.es/csp/deiwcsp/deiwrecursos/LOSMA/1/BCN/LogoLosma.jpg"],
+  ["https://losma.deiworld.es/csp/deiwcsp/deiw060001/WNDNewLosma.csp", "https://losma.deiworld.es/csp/deiwcsp/deiwrecursos/LOSMA/1/BCN/LogoLosma.jpg"],
+  ["https://psg.deiworld.es/", "https://psg.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoPSG309.png"],
+  ["https://psg.deiworld.es/csp/deiwcsp/deiw060001/WNDNewPSG.csp", "https://psg.deiworld.es/csp/deiwcsp/deiwjs/Login/LogoPSG309.png"]
+]);
+function logoFor(client) {
+  if (!client) return '';
+  if (client.logo !== undefined) return client.logo;
+  for (const link of client.links) {
+    if (clientLogos.has(link.url)) return clientLogos.get(link.url);
+  }
+  return '';
+}
 const initial = source.split('\n').map((line, index) => {
   const [name,server,domain,tracking,...extra] = line.split('|');
   const root = host => 'https://' + host + '.deiworld.es/';
@@ -112,6 +176,7 @@ const $ = id => document.getElementById(id);
 const key = 'deiworld-directorio-v1';
 const countPrefix = 'deiworld-access-count:';
 const countKey = (client, link) => countPrefix + JSON.stringify([client.id, link.type, link.url]);
+const isHttps = value => typeof value === 'string' && value.startsWith('https://') && safeUrl(value);
 const group = link => link.group ?? knownGroups.get(link.url) ?? '';
 function accessCount(key) {
   try {
@@ -135,6 +200,7 @@ const safeUrl = value => {
 };
 const valid = data => Array.isArray(data) && new Set(data.map(c=>c?.id)).size === data.length && data.every(c =>
   typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim() && typeof c.server === 'string' &&
+  (c.logo === undefined || c.logo === '' || isHttps(c.logo)) &&
   Array.isArray(c.links) && c.links.length && c.links.every(l => types.includes(l?.type) && typeof l.url === 'string' && safeUrl(l.url) &&
     (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string') && (l.group === undefined || typeof l.group === 'string')));
 try {
@@ -176,7 +242,23 @@ function render() {
     const title = c.name + ' · ' + l.type;
     const key = countKey(c,l);
     const heading = element('h2',title + ' (' + accessCount(key) + ')');
-    top.append(element('span',c.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(),'initial'),heading,edit);
+    const initials = element('span',c.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(),'initial');
+    const logo = element('span','','card-logo');
+    const logoUrl = logoFor(c);
+    logo.append(initials);
+    if (isHttps(logoUrl)) {
+      const image = document.createElement('img');
+      image.alt = 'Logo de ' + c.name;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.referrerPolicy = 'no-referrer';
+      image.hidden = true;
+      image.addEventListener('load', () => { initials.hidden = true; image.hidden = false; }, {once:true});
+      image.addEventListener('error', () => image.remove(), {once:true});
+      logo.append(image);
+      image.src = logoUrl;
+    }
+    top.append(heading,edit,logo);
     const meta = element('dl','','meta');
     for (const [label,value] of [['Grupo',group(l)],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]]) {
       const row = element('div','');
@@ -237,6 +319,7 @@ function openEditor(client, linkIndex) {
   editing = client?.id ?? null;
   $('modalTitle').textContent = client ? 'Editar cliente' : 'Nuevo cliente';
   $('name').value = client?.name ?? '';
+  $('logo').value = logoFor(client);
   $('fields').replaceChildren();
   $('error').textContent = '';
   $('remove').hidden = !client;
@@ -259,7 +342,9 @@ $('form').onsubmit = event => {
   const server = '';
   const links = Array.from($('fields').children,row=>({type:row.querySelector('select').value,url:row.querySelector('input[type=url]').value.trim(),server:row.querySelector('[name=server]').value.trim(),namespace:row.querySelector('[name=namespace]').value.trim(),group:row.querySelector('[name=group]').value.trim()}));
   try {
-    const client = {id,name,server,links};
+    const logo = $('logo').value.trim();
+    if (logo && !isHttps(logo)) throw new Error('La URL del logo debe empezar por https://.');
+    const client = {id,name,server,links,logo};
     if (!valid([client])) throw new Error('Indica un nombre y al menos un acceso con URL HTTP o HTTPS.');
     save(editing === null ? [...clients,client] : clients.map(c=>c.id===id ? client : c));
     $('editor').close();
