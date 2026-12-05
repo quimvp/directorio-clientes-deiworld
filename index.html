@@ -6,7 +6,7 @@
 header{background:#102539;color:white;padding:42px max(5vw,20px) 36px}header strong{color:#8ce4d0;letter-spacing:.08em}h1{font-size:clamp(2rem,5vw,3.8rem);letter-spacing:-.05em;margin:10px 0 4px}header p{color:#c3d6e5;margin:0}
 main{width:min(1300px,90%);margin:26px auto}.toolbar,.actions,.card-top,.links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}
 button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padding:10px 13px;background:white;color:inherit}button{cursor:pointer}button:hover,a:hover{background:#d9f3ed}.primary{background:#006b5d;color:white;border-color:#006b5d;font-weight:650}.primary:hover{background:#00574c}.count{color:#475b6d}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card-logo{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:62px;height:36px}.card-logo img{display:block;width:100%;height:100%;object-fit:contain}.card-logo img[hidden]{position:absolute;inset:0;visibility:hidden}.card h2{overflow-wrap:anywhere;flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:13px}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card-logo{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:62px;height:36px}.card-logo img{display:block;width:100%;height:100%;object-fit:contain}.card-logo img[hidden]{position:absolute;inset:0;visibility:hidden}.card h2{overflow-wrap:anywhere;flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:13px}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}#markdownText{width:100%;resize:vertical;font:inherit;padding:10px;border:1px solid #c6d1da;border-radius:9px}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
 </style>
 <header><strong>DEIWORLD</strong><h1>Directorio de clientes</h1><p>Accesos a ERP, Track &amp; Trace y portales de clientes</p></header>
 <main><div class="toolbar">
@@ -20,6 +20,11 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <label>URL del logo<input type="url" id="logo" placeholder="https://…"></label><div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
 <p id="error" class="error" role="alert"></p>
 <div class="actions"><button class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button><button type="button" class="danger" id="remove">Eliminar cliente</button></div></form></dialog>
+<dialog id="markdownDialog" aria-labelledby="markdownTitle">
+  <h2 id="markdownTitle">Copiar Markdown</h2>
+  <label>Texto de la tarjeta<textarea id="markdownText" rows="9" readonly></textarea></label>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
 <script>
 const source = `Horizon Cargo International|Wnt91|horizon
 Amalgama Export|Wnt83|amalgama|WNDNewAmalgama.csp
@@ -260,7 +265,8 @@ function render() {
     }
     top.append(heading,edit,logo);
     const meta = element('dl','','meta');
-    for (const [label,value] of [['Grupo',group(l)],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]]) {
+    const details = [['Grupo',group(l)],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]];
+    for (const [label,value] of details) {
       const row = element('div','');
       row.append(element('dt',label),element('dd',value || 'Pendiente'));
       meta.append(row);
@@ -274,7 +280,28 @@ function render() {
     for (const event of ['click','auxclick']) {
       link.addEventListener(event, e => recordAccess(e,key,heading,title));
     }
-    links.append(link);
+    const copy = element('button','Copiar Markdown');
+    copy.type = 'button';
+    copy.setAttribute('aria-label','Copiar Markdown de ' + title);
+    copy.onclick = async () => {
+      const markdown = [
+        heading.textContent,
+        '',
+        ...details.map(([label,value]) => '- ' + label + ': ' + (value || 'Pendiente')),
+        '',
+        link.href
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(markdown);
+        copy.textContent = 'Copiado';
+        $('status').textContent = 'Tarjeta copiada: ' + title;
+      } catch {
+        $('markdownText').value = markdown;
+        $('markdownDialog').showModal();
+        $('markdownText').select();
+      }
+    };
+    links.append(link,copy);
     card.append(top,meta,element('p',new URL(l.url).hostname,'meta'),links);
     $('cards').append(card);
   }
