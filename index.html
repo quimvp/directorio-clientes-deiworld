@@ -10,7 +10,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 </style>
 <header><strong>DEIWORLD</strong><h1>Directorio de clientes</h1><p>Accesos a ERP, Track &amp; Trace y portales de clientes</p></header>
 <main><div class="toolbar">
-<input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, servidor o NameSpace…">
+<input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, grupo, servidor o NameSpace…">
 <select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
 <button id="backup">Exportar JSON</button><button id="restore">Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="add" class="primary">+ Cliente</button></div>
@@ -79,6 +79,12 @@ Fleteval||fleteval
 Net Cargo||||Portal=https://netcargo.deiworld.es/csp/deiwcsp/netcargo/WNetCargo.csp
 PSG|Wnt91|psg|WNDNewPSG.csp`;
 const types = ['ERP','Track & Trace','AbleTrans','CRM','Acceso IP','Portal'];
+const knownGroups = new Map([
+  ['https://express.deiworld.es/', 'EXPRESS'],
+  ['https://express.deiworld.es/csp/deiwcsp/deiw060001/WNDNewExpress.csp', 'EXPRESS'],
+  ['https://sscaduanas.deiworld.es/csp/deiwcsp/deiw060001/wndnewsscaduanas.csp', 'SSC'],
+  ['https://asthonval.deiworld.es/', 'ASTHONVAL']
+]);
 const initial = source.split('\n').map((line, index) => {
   const [name,server,domain,tracking,...extra] = line.split('|');
   const root = host => 'https://' + host + '.deiworld.es/';
@@ -104,6 +110,23 @@ const initial = source.split('\n').map((line, index) => {
 });
 const $ = id => document.getElementById(id);
 const key = 'deiworld-directorio-v1';
+const countPrefix = 'deiworld-access-count:';
+const countKey = (client, link) => countPrefix + JSON.stringify([client.id, link.type, link.url]);
+const group = link => link.group ?? knownGroups.get(link.url) ?? '';
+function accessCount(key) {
+  try {
+    const value = Number(localStorage.getItem(key));
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  } catch { return 0; }
+}
+function recordAccess(event, key, heading, title) {
+  if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+  const count = accessCount(key) + 1;
+  try {
+    localStorage.setItem(key, String(count));
+    heading.textContent = title + ' (' + count + ')';
+  } catch { $('status').textContent = 'El navegador no ha podido guardar el contador.'; }
+}
 let clients = initial;
 let editing = null;
 const safeUrl = value => {
@@ -113,7 +136,7 @@ const safeUrl = value => {
 const valid = data => Array.isArray(data) && new Set(data.map(c=>c?.id)).size === data.length && data.every(c =>
   typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim() && typeof c.server === 'string' &&
   Array.isArray(c.links) && c.links.length && c.links.every(l => types.includes(l?.type) && typeof l.url === 'string' && safeUrl(l.url) &&
-    (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string')));
+    (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string') && (l.group === undefined || typeof l.group === 'string')));
 try {
   const stored = JSON.parse(localStorage.getItem(key));
   if (valid(stored)) clients = stored;
@@ -137,7 +160,7 @@ function render() {
   const type = $('type').value;
   const shown = clients.flatMap(c => c.links
     .filter(l => (!type || l.type === type) && query.split(/\s+/).every(word =>
-      normalize([c.name,l.server ?? c.server,l.namespace ?? '',l.type,l.url].join(' ')).includes(word)))
+      normalize([c.name,l.server ?? c.server,l.namespace ?? '',group(l),l.type,l.url].join(' ')).includes(word)))
     .map(l => ({c,l})))
     .sort((a,b) => alphabetical.compare(a.c.name,b.c.name) || alphabetical.compare(a.l.type,b.l.type));
   const total = clients.reduce((sum,c)=>sum+c.links.length,0);
@@ -150,9 +173,12 @@ function render() {
     const edit = element('button','Editar');
     edit.setAttribute('aria-label','Editar ' + c.name + ' · ' + l.type);
     edit.onclick = () => openEditor(c,c.links.indexOf(l));
-    top.append(element('span',c.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(),'initial'),element('h2',c.name),edit);
+    const title = c.name + ' · ' + l.type;
+    const key = countKey(c,l);
+    const heading = element('h2',title + ' (' + accessCount(key) + ')');
+    top.append(element('span',c.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(),'initial'),heading,edit);
     const meta = element('dl','','meta');
-    for (const [label,value] of [['Tipo',l.type],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]]) {
+    for (const [label,value] of [['Grupo',group(l)],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]]) {
       const row = element('div','');
       row.append(element('dt',label),element('dd',value || 'Pendiente'));
       meta.append(row);
@@ -163,6 +189,9 @@ function render() {
     link.title = l.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    for (const event of ['click','auxclick']) {
+      link.addEventListener(event, e => recordAccess(e,key,heading,title));
+    }
     links.append(link);
     card.append(top,meta,element('p',new URL(l.url).hostname,'meta'),links);
     $('cards').append(card);
@@ -196,7 +225,12 @@ function addField(link = {type:'ERP',url:''}, inheritedServer = '') {
   namespace.name = 'namespace';
   namespace.value = link.namespace ?? '';
   namespaceLabel.append(namespace);
-  row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,remove);
+  const groupLabel = element('label','Grupo');
+  const groupInput = document.createElement('input');
+  groupInput.name = 'group';
+  groupInput.value = group(link);
+  groupLabel.append(groupInput);
+  row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,groupLabel,remove);
   $('fields').append(row);
 }
 function openEditor(client, linkIndex) {
@@ -210,6 +244,9 @@ function openEditor(client, linkIndex) {
   $('editor').showModal();
   if (linkIndex !== undefined) $('fields').children[linkIndex].querySelector('[name=server]').focus();
 }
+window.addEventListener('storage', event => {
+  if (event.key?.startsWith(countPrefix)) render();
+});
 $('search').oninput = render;
 $('type').onchange = render;
 $('add').onclick = () => openEditor();
@@ -220,7 +257,7 @@ $('form').onsubmit = event => {
   const id = editing ?? (Date.now().toString(36) + Math.random().toString(36).slice(2));
   const name = $('name').value.trim();
   const server = '';
-  const links = Array.from($('fields').children,row=>({type:row.querySelector('select').value,url:row.querySelector('input[type=url]').value.trim(),server:row.querySelector('[name=server]').value.trim(),namespace:row.querySelector('[name=namespace]').value.trim()}));
+  const links = Array.from($('fields').children,row=>({type:row.querySelector('select').value,url:row.querySelector('input[type=url]').value.trim(),server:row.querySelector('[name=server]').value.trim(),namespace:row.querySelector('[name=namespace]').value.trim(),group:row.querySelector('[name=group]').value.trim()}));
   try {
     const client = {id,name,server,links};
     if (!valid([client])) throw new Error('Indica un nombre y al menos un acceso con URL HTTP o HTTPS.');
