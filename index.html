@@ -12,6 +12,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <main><div class="toolbar">
 <input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, grupo, servidor o NameSpace…">
 <select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
+<select id="serverFilter" aria-label="Servidor"><option value="">Todos los servidores</option></select>
 <button id="backup">Exportar JSON</button><button id="restore">Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="add" class="primary">+ Cliente</button></div>
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><div class="directory">
@@ -245,6 +246,7 @@ function save(next) {
   try { localStorage.setItem(key,JSON.stringify(synced)); }
   catch { throw new Error('El navegador no ha podido guardar los cambios.'); }
   clients = synced;
+  refreshServers();
   render();
 }
 function element(tag,text,className) {
@@ -262,11 +264,32 @@ const clientInitial = name => {
   const letter = normalize(first).toUpperCase();
   return /^[A-Z]$/.test(letter) ? letter : '#';
 };
+const linkServer = (client,link) => (link.server ?? client.server).trim();
+const serverKey = value => value.toLowerCase();
+function refreshServers() {
+  const filter = $('serverFilter');
+  const current = filter.value;
+  const servers = new Map();
+  for (const client of clients) {
+    for (const link of client.links) {
+      const label = linkServer(client,link);
+      const key = serverKey(label);
+      if (key && !servers.has(key)) servers.set(key,label);
+    }
+  }
+  const options = [new Option('Todos los servidores','')];
+  for (const [key,label] of [...servers].sort((a,b) => alphabetical.compare(a[1],b[1]))) {
+    options.push(new Option(label,key));
+  }
+  filter.replaceChildren(...options);
+  filter.value = servers.has(current) ? current : '';
+}
 function render() {
   const query = normalize($('search').value.trim());
   const type = $('type').value;
+  const server = $('serverFilter').value;
   const shown = clients.filter(c => !selectedInitial || clientInitial(c.name) === selectedInitial).flatMap(c => c.links
-    .filter(l => (!type || l.type === type) && query.split(/\s+/).every(word =>
+    .filter(l => (!type || l.type === type) && (!server || serverKey(linkServer(c,l)) === server) && query.split(/\s+/).every(word =>
       normalize([c.name,l.server ?? c.server,l.namespace ?? '',group(l),l.type,l.url].join(' ')).includes(word)))
     .map(l => ({c,l})))
     .sort(compareCards);
@@ -426,6 +449,7 @@ window.addEventListener('storage', event => {
 });
 $('search').oninput = render;
 $('type').onchange = render;
+$('serverFilter').onchange = render;
 $('add').onclick = () => openEditor();
 $('cancel').onclick = () => $('editor').close();
 $('addLink').onclick = () => addField();
@@ -495,6 +519,7 @@ for (const initial of ['', '#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ']) {
   };
   alphabet.append(button);
 }
+refreshServers();
 render();
 </script>
 </html>
