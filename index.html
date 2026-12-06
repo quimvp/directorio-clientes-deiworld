@@ -301,9 +301,14 @@ function render() {
     }
     top.append(heading,logo);
     const meta = element('dl','','meta');
-    const details = [['Grupo',group(l)],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]];
-    const contacts = [['Contacto',l.contact]];
-    for (const [label,value] of [...details,...contacts]) {
+    const details = [
+      ['Grupo',group(l)],
+      ['Servidor',l.server ?? c.server],
+      ['NameSpace',l.namespace],
+      ['Contacto',l.contact]
+    ];
+    const domain = new URL(l.url).hostname;
+    for (const [label,value] of details) {
       const row = element('div','');
       row.append(element('dt',label),element('dd',value || 'Pendiente'));
       meta.append(row);
@@ -333,10 +338,11 @@ function render() {
     copy.type = 'button';
     copy.setAttribute('aria-label','Copiar Markdown de ' + title);
     copy.onclick = async () => {
+      const fields = [...details,['Correo',l.urgentEmail],['Dominio',domain],['Logo',logoUrl]];
       const markdown = [
         heading.textContent,
         '',
-        ...details.map(([label,value]) => '- ' + label + ': ' + (value || 'Pendiente')),
+        ...fields.map(([label,value]) => '- ' + label + ': ' + (value || 'Pendiente')),
         '',
         link.href
       ].join('\n');
@@ -351,7 +357,7 @@ function render() {
       }
     };
     links.append(link,copy);
-    card.append(top,body,element('p',new URL(l.url).hostname,'meta'),links);
+    card.append(top,body,element('p',domain,'meta'),links);
     $('cards').append(card);
   }
 }
