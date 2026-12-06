@@ -17,7 +17,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><section class="grid" id="cards" aria-label="Clientes"></section></main>
 <dialog id="editor"><form id="form"><h2 id="modalTitle"></h2>
 <label>Nombre del cliente<input id="name" required></label>
-<label>URL del logo<input type="url" id="logo" placeholder="https://…"></label><div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
+<label>URL del logo<input type="url" id="logo" placeholder="https://…"></label><p class="meta">Si varias tarjetas tienen el mismo grupo, edita el NameSpace, el contacto y el correo urgente en la primera del directorio.</p><div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
 <p id="error" class="error" role="alert"></p>
 <div class="actions"><button class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button><button type="button" class="danger" id="remove">Eliminar cliente</button></div></form></dialog>
 <dialog id="markdownDialog" aria-labelledby="markdownTitle">
@@ -210,14 +210,33 @@ const valid = data => Array.isArray(data) && new Set(data.map(c=>c?.id)).size ==
     (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string') && (l.group === undefined || typeof l.group === 'string') &&
     (l.contact === undefined || typeof l.contact === 'string') &&
     (l.urgentEmail === undefined || typeof l.urgentEmail === 'string')));
+const alphabetical = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const compareCards = (a,b) => alphabetical.compare(a.c.name,b.c.name) || alphabetical.compare(a.l.type,b.l.type);
+function syncGroups(directory) {
+  const ordered = directory.flatMap(c => c.links.map(l => ({c,l}))).sort(compareCards);
+  const primaryByGroup = new Map();
+  const updates = new Map();
+  for (const {l} of ordered) {
+    const groupKey = group(l).trim().toLowerCase();
+    if (!groupKey) continue;
+    if (!primaryByGroup.has(groupKey)) {
+      primaryByGroup.set(groupKey,l);
+      continue;
+    }
+    const {namespace,contact,urgentEmail} = primaryByGroup.get(groupKey);
+    updates.set(l,{...l,namespace,contact,urgentEmail});
+  }
+  return directory.map(c => ({...c,links:c.links.map(l => updates.get(l) ?? l)}));
+}
 try {
   const stored = JSON.parse(localStorage.getItem(key));
-  if (valid(stored)) clients = stored;
+  clients = syncGroups(valid(stored) ? stored : initial);
 } catch { $('status').textContent = 'No se pudieron leer los datos guardados.'; }
 function save(next) {
-  try { localStorage.setItem(key,JSON.stringify(next)); }
+  const synced = syncGroups(next);
+  try { localStorage.setItem(key,JSON.stringify(synced)); }
   catch { throw new Error('El navegador no ha podido guardar los cambios.'); }
-  clients = next;
+  clients = synced;
   render();
 }
 function element(tag,text,className) {
@@ -226,7 +245,6 @@ function element(tag,text,className) {
   if (className) node.className = className;
   return node;
 }
-const alphabetical = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 function render() {
   const query = normalize($('search').value.trim());
@@ -235,7 +253,7 @@ function render() {
     .filter(l => (!type || l.type === type) && query.split(/\s+/).every(word =>
       normalize([c.name,l.server ?? c.server,l.namespace ?? '',group(l),l.type,l.url].join(' ')).includes(word)))
     .map(l => ({c,l})))
-    .sort((a,b) => alphabetical.compare(a.c.name,b.c.name) || alphabetical.compare(a.l.type,b.l.type));
+    .sort(compareCards);
   const total = clients.reduce((sum,c)=>sum+c.links.length,0);
   $('count').textContent = shown.length + ' de ' + total + ' accesos · ' + clients.length + ' clientes';
   $('cards').replaceChildren();
