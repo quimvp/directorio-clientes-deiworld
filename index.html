@@ -207,7 +207,9 @@ const valid = data => Array.isArray(data) && new Set(data.map(c=>c?.id)).size ==
   typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim() && typeof c.server === 'string' &&
   (c.logo === undefined || c.logo === '' || isHttps(c.logo)) &&
   Array.isArray(c.links) && c.links.length && c.links.every(l => types.includes(l?.type) && typeof l.url === 'string' && safeUrl(l.url) &&
-    (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string') && (l.group === undefined || typeof l.group === 'string')));
+    (l.server === undefined || typeof l.server === 'string') && (l.namespace === undefined || typeof l.namespace === 'string') && (l.group === undefined || typeof l.group === 'string') &&
+    (l.contact === undefined || typeof l.contact === 'string') &&
+    (l.urgentEmail === undefined || typeof l.urgentEmail === 'string')));
 try {
   const stored = JSON.parse(localStorage.getItem(key));
   if (valid(stored)) clients = stored;
@@ -268,7 +270,8 @@ function render() {
     top.append(heading,brand);
     const meta = element('dl','','meta');
     const details = [['Grupo',group(l)],['Servidor',l.server ?? c.server],['NameSpace',l.namespace]];
-    for (const [label,value] of details) {
+    const contacts = [['Contacto',l.contact],['Correo para notificaciones urgentes',l.urgentEmail]];
+    for (const [label,value] of [...details,...contacts]) {
       const row = element('div','');
       row.append(element('dt',label),element('dd',value || 'Pendiente'));
       meta.append(row);
@@ -341,7 +344,19 @@ function addField(link = {type:'ERP',url:''}, inheritedServer = '') {
   groupInput.name = 'group';
   groupInput.value = group(link);
   groupLabel.append(groupInput);
-  row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,groupLabel,remove);
+  const contactLabel = element('label','Contacto');
+  const contact = document.createElement('input');
+  contact.name = 'contact';
+  contact.value = link.contact ?? '';
+  contactLabel.append(contact);
+
+  const urgentEmailLabel = element('label','Correo para notificaciones urgentes');
+  const urgentEmail = document.createElement('input');
+  urgentEmail.type = 'email';
+  urgentEmail.name = 'urgentEmail';
+  urgentEmail.value = link.urgentEmail ?? '';
+  urgentEmailLabel.append(urgentEmail);
+  row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,groupLabel,contactLabel,urgentEmailLabel,remove);
   $('fields').append(row);
 }
 function openEditor(client, linkIndex) {
@@ -369,7 +384,15 @@ $('form').onsubmit = event => {
   const id = editing ?? (Date.now().toString(36) + Math.random().toString(36).slice(2));
   const name = $('name').value.trim();
   const server = '';
-  const links = Array.from($('fields').children,row=>({type:row.querySelector('select').value,url:row.querySelector('input[type=url]').value.trim(),server:row.querySelector('[name=server]').value.trim(),namespace:row.querySelector('[name=namespace]').value.trim(),group:row.querySelector('[name=group]').value.trim()}));
+  const links = Array.from($('fields').children,row=>({
+    type: row.querySelector('select').value,
+    url: row.querySelector('input[type=url]').value.trim(),
+    server: row.querySelector('[name=server]').value.trim(),
+    namespace: row.querySelector('[name=namespace]').value.trim(),
+    group: row.querySelector('[name=group]').value.trim(),
+    contact: row.querySelector('[name=contact]').value.trim(),
+    urgentEmail: row.querySelector('[name=urgentEmail]').value.trim()
+  }));
   try {
     const logo = $('logo').value.trim();
     if (logo && !isHttps(logo)) throw new Error('La URL del logo debe empezar por https://.');
