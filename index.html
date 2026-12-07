@@ -162,6 +162,8 @@ const githubRepo = 'quimvp/directorio-clientes-deiworld';
 const indexPath = 'tarjetas/index.json';
 let githubToken = '';
 let saving = false;
+let refreshing = false;
+let loadedRevision = null;
 let loadedFiles = new Map();
 
 function cardMarkdown(client,link) {
@@ -218,11 +220,13 @@ function assemble(records) {
   if (!valid(directory)) throw new Error('Las tarjetas publicadas tienen datos inválidos.');
   return directory;
 }
-async function loadDirectory() {
-  $('status').textContent = 'Cargando tarjetas de GitHub…';
+async function loadDirectory(revision = null) {
+  const previousRevision = loadedRevision;
+  if (!revision) $('status').textContent = 'Cargando tarjetas de GitHub…';
   try {
     const read = async path => {
-      const response = await fetch(path,{cache:'no-store'});
+      const url = revision ? 'https://raw.githubusercontent.com/' + githubRepo + '/' + revision + '/' + path : path;
+      const response = await fetch(url,{cache:'no-store'});
       if (!response.ok) throw new Error('No se pudo leer ' + path + '.');
       return response.text();
     };
@@ -236,20 +240,37 @@ async function loadDirectory() {
       const path = 'tarjetas/' + name;
       return [path,await read(path)];
     }));
+    if (revision && (saving || loadedRevision !== previousRevision || document.querySelector('dialog[open]'))) return;
     clients = syncGroups(assemble(entries.map(([,markdown])=>readCard(markdown))));
+    loadedRevision = revision;
     loadedFiles = new Map([...entries,[indexPath,index]]);
     refreshServers();
     render();
     for (const id of ['add','backup','restore']) $(id).disabled = false;
-    $('status').textContent = '';
+    $('status').textContent = revision ? 'Directorio actualizado desde GitHub.' : '';
   } catch (error) {
-    $('status').textContent = 'No se pudo cargar el directorio. ' + error.message;
+    $('status').textContent = (revision ? 'No se pudo actualizar. ' : 'No se pudo cargar el directorio. ') + error.message;
+  }
+}
+async function refreshDirectory() {
+  if (refreshing || saving || document.hidden || document.querySelector('dialog[open]')) return;
+  refreshing = true;
+  try {
+    const head = await github('/git/ref/heads/main','');
+    const revision = head.object.sha;
+    if (revision !== loadedRevision && /^[a-f0-9]{40}$/.test(revision)) {
+      await loadDirectory(revision);
+    }
+  } catch {
+    // Conservar los datos visibles y volver a comprobar en el siguiente intervalo.
+  } finally {
+    refreshing = false;
   }
 }
 async function github(path,token,method = 'GET',body) {
   const response = await fetch('https://api.github.com/repos/' + githubRepo + path,{
     method,
-    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer ' + token,'Content-Type':'application/json'},
+    headers:{Accept:'application/vnd.github+json',...(token ? {Authorization:'Bearer ' + token} : {}),...(body ? {'Content-Type':'application/json'} : {})},
     body:body ? JSON.stringify(body) : undefined
   });
   if (!response.ok) throw new Error('GitHub devolvió HTTP ' + response.status + '. Comprueba el token y los permisos.');
@@ -283,15 +304,18 @@ async function save(next) {
     for (const path of loadedFiles.keys()) {
       if (!files.has(path)) tree.push({path,mode:'100644',type:'blob',sha:null});
     }
+    let revision = parent;
     if (tree.length) {
       const nextTree = await github('/git/trees',token,'POST',{base_tree:base,tree});
       const nextCommit = await github('/git/commits',token,'POST',{
         message:'Actualizar tarjetas del directorio',tree:nextTree.sha,parents:[parent]
       });
       await github('/git/refs/heads/main',token,'PATCH',{sha:nextCommit.sha,force:false});
+      revision = nextCommit.sha;
     }
     clients = synced;
     loadedFiles = files;
+    loadedRevision = revision;
     refreshServers();
     render();
     $('status').textContent = 'Cambios guardados en GitHub.';
@@ -536,7 +560,11 @@ $('githubAccess').onclick = () => {
 $('githubForm').onsubmit = event => {
   if (event.submitter?.value === 'connect') {
     githubToken = $('githubToken').value.trim();
-    $('status').textContent = githubToken ? 'Token cargado para esta sesión.' : 'Token eliminado de esta sesión.';
+    const button = $('githubAccess');
+    button.textContent = githubToken ? 'GitHub configurado' : 'Configurar GitHub';
+    button.classList.toggle('primary',Boolean(githubToken));
+    $('status').textContent = githubToken ? 'GitHub configurado para esta sesión.' : 'Token eliminado de esta sesión.';
+    if (githubToken) setTimeout(refreshDirectory,0);
   }
   $('githubToken').value = '';
 };
@@ -612,6 +640,7 @@ for (const initial of ['', '#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ']) {
   };
   alphabet.append(button);
 }
-loadDirectory();
+loadDirectory().then(refreshDirectory);
+setInterval(refreshDirectory,90000);
 </script>
 </html>
