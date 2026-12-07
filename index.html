@@ -13,7 +13,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, grupo, servidor o NameSpace…">
 <select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
 <select id="serverFilter" aria-label="Servidor"><option value="">Todos los servidores</option></select>
-<button id="copyEmails" disabled>Copiar correos visibles</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="copyEmails" disabled>Correos para CCO</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="add" disabled class="primary">+ Cliente</button></div>
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><div class="directory">
 <section class="grid" id="cards" aria-label="Clientes"></section>
@@ -34,7 +34,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <dialog id="markdownDialog" aria-labelledby="markdownTitle">
   <h2 id="markdownTitle">Copiar Markdown</h2>
   <label><span id="copyLabel">Texto de la tarjeta</span><textarea id="markdownText" rows="9" readonly></textarea></label>
-  <form method="dialog"><button>Cerrar</button></form>
+  <div class="actions"><button id="copyCco" type="button" class="primary" hidden>Copiar</button><form method="dialog"><button>Cerrar</button></form></div>
 </dialog>
 <script>
 const types = ['ERP','Track & Trace','AbleTrans','CRM','Acceso IP','Portal'];
@@ -503,17 +503,30 @@ async function copyText(value,title,label) {
     await navigator.clipboard.writeText(value);
     return true;
   } catch {
-    $('markdownTitle').textContent = title;
-    $('copyLabel').textContent = label;
-    $('markdownText').value = value;
-    $('markdownDialog').showModal();
-    $('markdownText').select();
+    showCopyDialog(value,title,label);
     return false;
   }
 }
-$('copyEmails').onclick = async () => {
-  if (await copyText(visibleEmails.join(', '),'Copiar correos visibles','Direcciones de correo')) {
-    $('status').textContent = 'Correos copiados: ' + visibleEmails.length;
+function showCopyDialog(value,title,label,showCopy = false) {
+  $('markdownTitle').textContent = title;
+  $('copyLabel').textContent = label;
+  $('markdownText').value = value;
+  $('copyCco').hidden = !showCopy;
+  $('copyCco').textContent = 'Copiar';
+  $('markdownDialog').showModal();
+  $('markdownText').focus();
+  $('markdownText').select();
+}
+$('copyEmails').onclick = () => {
+  showCopyDialog(visibleEmails.join('; '),'Correos para CCO','Direcciones de correo',true);
+};
+$('copyCco').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('markdownText').value);
+    $('copyCco').textContent = 'Copiado';
+  } catch {
+    $('markdownText').focus();
+    $('markdownText').select();
   }
 };
 $('githubAccess').onclick = () => {
