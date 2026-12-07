@@ -13,8 +13,8 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, grupo, servidor o NameSpace…">
 <select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
 <select id="serverFilter" aria-label="Servidor"><option value="">Todos los servidores</option></select>
-<button id="backup">Exportar JSON</button><button id="restore">Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
-<button id="add" class="primary">+ Cliente</button></div>
+<button id="copyEmails" disabled>Copiar correos visibles</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="add" disabled class="primary">+ Cliente</button></div>
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><div class="directory">
 <section class="grid" id="cards" aria-label="Clientes"></section>
 <nav id="alphabet" class="alphabet" aria-label="Filtrar clientes por inicial"></nav>
@@ -24,69 +24,19 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <label>URL del logo<input type="url" id="logo" placeholder="https://…"></label><p class="meta">Si varias tarjetas tienen el mismo grupo, edita el NameSpace, el contacto y el correo urgente en la primera del directorio.</p><div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
 <p id="error" class="error" role="alert"></p>
 <div class="actions"><button class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button><button type="button" class="danger" id="remove">Eliminar cliente</button></div></form></dialog>
+<dialog id="githubDialog" aria-labelledby="githubTitle"><form method="dialog" id="githubForm">
+<h2 id="githubTitle">Guardar en GitHub</h2>
+<p>Usa un token de GitHub limitado a este repositorio con permiso de escritura en Contents. Se mantiene en memoria hasta que cierres o recargues la página.</p>
+<p>Los datos que guardes, incluidos contactos y correos, serán visibles en este repositorio público.</p>
+<label>Token de GitHub<input id="githubToken" type="password" autocomplete="off"></label>
+<div class="actions"><button class="primary" value="connect">Usar token</button><button value="cancel">Cancelar</button></div>
+</form></dialog>
 <dialog id="markdownDialog" aria-labelledby="markdownTitle">
   <h2 id="markdownTitle">Copiar Markdown</h2>
-  <label>Texto de la tarjeta<textarea id="markdownText" rows="9" readonly></textarea></label>
+  <label><span id="copyLabel">Texto de la tarjeta</span><textarea id="markdownText" rows="9" readonly></textarea></label>
   <form method="dialog"><button>Cerrar</button></form>
 </dialog>
 <script>
-const source = `Horizon Cargo International|Wnt91|horizon
-Amalgama Export|Wnt83|amalgama|WNDNewAmalgama.csp
-Across Logistics|Wnt83|acrosslogistics||AbleTrans=WATAcross.csp
-Bas & Josa|Wnt83|basjosa|WNDNewBasJosa.csp|AbleTrans=WATBasJosa.csp
-Besco Cargo|Wnt82|express|WNDNewExpress.csp
-FWD Condal|Wnt91|condal|wndnewcondal.csp
-TGL Spain|Wnt91|tglspain|WNDNewTGLSPAIN.csp
-Krom Global|Wnt87|krom|WNDNewKrom.csp
-Antares|Wnt89|antares|WNDNewAntares.csp
-CST Grupo|Wnt89|cstgrupo
-Milsped Romania|Wnt82|milsped|WNDNewMilsped.csp
-SSC Aduanas|Wnt89|sscaduanas|wndnewsscaduanas.csp
-Smart Logistics|Wnt82|smartlogistics|WNDNewSmartLogistics.csp
-Eurise K|Wnt89|eurisek|wndneweurisek.csp
-LFS Europe|Wnt88|lfs|WNDNewLFS.csp
-Intraco|Wnt88|intraco|WNDNewIntraco.csp
-Essen Cargo|Wnt88|essen
-Ikar Cargo|Wnt88|ikar
-4PL Oceanus|Wnt88|oceanus4pl|WNDNewOceanus4pl.csp
-Yekkan|Wnt87|yekkan|WNDNewYekkan.csp
-M-Forwarding|Wnt88|mfwd|WNDNewMFwd.csp
-Grup MET|Wnt88|grupmet|WNDNewGrupMet.csp
-Atilogic Freight|Wnt88|atilogic|grupmet@WNDNewAtilogic.csp
-Ibercondor||ibercondor
-Asthon Cargo Valencia|Wnt87|asthonval|WNDNewAsthonVal.csp
-Asthon Cargo Bio|Wnt89|asthoncargobio|WNDNewAsthonCargo.csp
-Transfwd|Wnt209|transfwd|WNDNewTransfwd.csp
-Manuport|Wnt82|continentalwl|WNDNewContinental.csp
-Aduexpress||aduexpres
-Fracht Project||projectlogistics|WNDNewProjectLogistics.csp
-Vesta||vesta|wndnewvesta.csp
-MBA Freight Solutions|Wnt91|mbafreight|WNDNewMBAFreight.csp
-Mercury Cargo||mercurycargo|WNDNewMercurycargo.csp
-EPS Container Line|Wnt209|epscontainer|WNDNewEPSContainer.csp
-TVS Logistics||tvs|WNDNewTVS.csp
-Tracosa Aduanas||tracosa|wndnewtracosa.csp
-FS Shipping|Wnt82|fsshipping|WNDNewShipping.csp|AbleTrans=eshipping@WATEShipping.csp
-E-Shipping Containers|Wnt87|eshipping|WNDNewEShipping.csp
-Cargojet|Wnt89|cargojet|WNDNewCargojet.csp
-Transcoma Global Logistics||http://10.247.18.200/csp/deiwcsp/deiw060001/wdeinewage.csp|http://tracking.transcomalogistics.com/csp/deiwcsp/deiwrci/DEIWMenuClients.csp
-Silvertrans Tránsitos y Aduanas||http://10.247.18.200/csp/deiwcsp/deiw060001/wdeinewsvt.csp
-Lantia Marítima||lantia
-ILX Forwarding|Wnt208|ilxforwarding|WNDNewILXForwarding.csp
-Total Freight|Wnt87|totalfreight
-Total Freight 2020|Wnt90|tfw|WNDNewTFW.csp
-Total Fresh|Wnt90|totalfresh|WNDNewTotalFresh.csp
-3LG · Trisaga LG Logistics|Wnt208|3lg||CRM=WNDNew3LG.csp
-Salvat Logistic Projects|Wnt82|tprojects|WNDNewSalvat.csp
-Losma Logistics|Wnt209|losma|WNDNewLosma.csp
-BayPort Global Supplies|Wnt82|bayport||Acceso IP=http://185.71.31.41/csp/deiwcsp/deiw060001/wdeiwbayport.csp
-Kastel Cargo|Wnt87|kastelcargo|WNDNewKastel.csp
-Total Pharma||tfp
-Euro24|Wnt88|euro24
-PdP DeiWorld|Wnt83 · WSTAR|demopruebas
-Fleteval||fleteval
-Net Cargo||||Portal=https://netcargo.deiworld.es/csp/deiwcsp/netcargo/WNetCargo.csp
-PSG|Wnt91|psg|WNDNewPSG.csp`;
 const types = ['ERP','Track & Trace','AbleTrans','CRM','Acceso IP','Portal'];
 const knownGroups = new Map([
   ['https://express.deiworld.es/', 'EXPRESS'],
@@ -158,50 +108,21 @@ function logoFor(client) {
   }
   return '';
 }
-const initial = source.split('\n').map((line, index) => {
-  const [name,server,domain,tracking,...extra] = line.split('|');
-  const root = host => 'https://' + host + '.deiworld.es/';
-  const resolve = value => {
-    if (value.startsWith('http')) return value;
-    const [host,path] = value.includes('@') ? value.split('@') : [domain,value];
-    return root(host) + 'csp/deiwcsp/deiw060001/' + path;
-  };
-  const links = [];
-  if (domain) links.push({type:'ERP',url:domain.startsWith('http') ? domain : root(domain)});
-  if (tracking) links.push({type:'Track & Trace',url:resolve(tracking)});
-  for (const entry of extra) {
-    const split = entry.indexOf('=');
-    links.push({type:entry.slice(0,split),url:resolve(entry.slice(split+1))});
-  }
-  for (const link of links) {
-    link.server = server.split(' · ')[0];
-    link.namespace = '';
-    if (link.type === 'ERP' && domain === 'asthonval') link.namespace = 'WASTHONVAL';
-    if (link.type === 'ERP' && domain === 'demopruebas') link.namespace = 'WSTAR';
-  }
-  return {id:String(index),name,server:server.split(' · ')[0],links};
-});
 const $ = id => document.getElementById(id);
-const key = 'deiworld-directorio-v1';
-const countPrefix = 'deiworld-access-count:';
-const countKey = (client, link) => countPrefix + JSON.stringify([client.id, link.type, link.url]);
+const counts = new Map();
+const countKey = (client, link) => JSON.stringify([client.id, link.type, link.url]);
 const isHttps = value => typeof value === 'string' && value.startsWith('https://') && safeUrl(value);
 const group = link => link.group ?? knownGroups.get(link.url) ?? '';
 function accessCount(key) {
-  try {
-    const value = Number(localStorage.getItem(key));
-    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
-  } catch { return 0; }
+  return counts.get(key) ?? 0;
 }
 function recordAccess(event, key, heading, title) {
   if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
   const count = accessCount(key) + 1;
-  try {
-    localStorage.setItem(key, String(count));
-    heading.textContent = title + ' (' + count + ')';
-  } catch { $('status').textContent = 'El navegador no ha podido guardar el contador.'; }
+  counts.set(key,count);
+  heading.textContent = title + ' (' + count + ')';
 }
-let clients = initial;
+let clients = [];
 let editing = null;
 const safeUrl = value => {
   try { return ['http:','https:'].includes(new URL(value).protocol); }
@@ -237,18 +158,148 @@ function syncGroups(directory) {
   }
   return named.map(c => ({...c,links:c.links.map(l => updates.get(l) ?? l)}));
 }
-try {
-  const stored = JSON.parse(localStorage.getItem(key));
-  clients = syncGroups(valid(stored) ? stored : initial);
-} catch { $('status').textContent = 'No se pudieron leer los datos guardados.'; }
-function save(next) {
-  const synced = syncGroups(next);
-  try { localStorage.setItem(key,JSON.stringify(synced)); }
-  catch { throw new Error('El navegador no ha podido guardar los cambios.'); }
-  clients = synced;
-  refreshServers();
-  render();
+const githubRepo = 'quimvp/directorio-clientes-deiworld';
+const indexPath = 'tarjetas/index.json';
+let githubToken = '';
+let saving = false;
+let loadedFiles = new Map();
+
+function cardMarkdown(client,link) {
+  const cleanLink = {
+    type:link.type,url:link.url,server:link.server ?? client.server,
+    group:group(link),namespace:link.namespace ?? '',contact:link.contact ?? '',
+    urgentEmail:link.urgentEmail ?? ''
+  };
+  const record = {id:client.id,name:client.name,server:client.server,logo:logoFor(client),link:cleanLink};
+  const json = JSON.stringify(record).replaceAll('<','\\u003c').replaceAll('>','\\u003e');
+  const fields = [
+    ['Grupo',cleanLink.group],['Servidor',cleanLink.server],['NameSpace',cleanLink.namespace],
+    ['Contacto',cleanLink.contact],['Correo',cleanLink.urgentEmail],['Logo',record.logo],['URL',cleanLink.url]
+  ];
+  return [
+    '<!-- tarjeta-json',json,'-->','',
+    '# ' + record.name + ' · ' + cleanLink.type,'',
+    ...fields.map(([label,value]) => '- ' + label + ': ' + (value || 'Pendiente')),''
+  ].join('\n');
 }
+function readCard(markdown) {
+  const lines = markdown.split(/\r?\n/,3);
+  if (lines[0] !== '<!-- tarjeta-json' || lines[2] !== '-->') throw new Error('Tarjeta Markdown incompleta.');
+  return JSON.parse(lines[1]);
+}
+const encoder = new TextEncoder();
+async function digest(text,algorithm) {
+  const bytes = await crypto.subtle.digest(algorithm,encoder.encode(text));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function blobSha(content) {
+  return digest('blob ' + encoder.encode(content).length + '\0' + content,'SHA-1');
+}
+async function directoryFiles(directory) {
+  const files = new Map();
+  for (const client of directory) {
+    const id = (await digest(client.id,'SHA-256')).slice(0,32);
+    client.links.forEach((link,i) => files.set('tarjetas/' + id + '-' + i + '.md',cardMarkdown(client,link)));
+  }
+  files.set(indexPath, JSON.stringify([...files.keys()].map(path=>path.slice('tarjetas/'.length)),null,2) + '\n');
+  return files;
+}
+function assemble(records) {
+  const clients = new Map();
+  for (const {id,name,server,logo,link} of records) {
+    if (!clients.has(id)) clients.set(id,{id,name,server,logo,links:[]});
+    const client = clients.get(id);
+    if (client.name !== name || client.server !== server || client.logo !== logo) {
+      throw new Error('Las tarjetas de un cliente tienen datos comunes distintos.');
+    }
+    client.links.push(link);
+  }
+  const directory = [...clients.values()];
+  if (!valid(directory)) throw new Error('Las tarjetas publicadas tienen datos inválidos.');
+  return directory;
+}
+async function loadDirectory() {
+  $('status').textContent = 'Cargando tarjetas de GitHub…';
+  try {
+    const read = async path => {
+      const response = await fetch(path,{cache:'no-store'});
+      if (!response.ok) throw new Error('No se pudo leer ' + path + '.');
+      return response.text();
+    };
+    const index = await read(indexPath);
+    const names = JSON.parse(index);
+    if (!Array.isArray(names) || new Set(names).size !== names.length ||
+        !names.every(name=>typeof name === 'string' && /^[a-f0-9]{32}-\d+\.md$/.test(name))) {
+      throw new Error('El índice de tarjetas no es válido.');
+    }
+    const entries = await Promise.all(names.map(async name => {
+      const path = 'tarjetas/' + name;
+      return [path,await read(path)];
+    }));
+    clients = syncGroups(assemble(entries.map(([,markdown])=>readCard(markdown))));
+    loadedFiles = new Map([...entries,[indexPath,index]]);
+    refreshServers();
+    render();
+    for (const id of ['add','backup','restore']) $(id).disabled = false;
+    $('status').textContent = '';
+  } catch (error) {
+    $('status').textContent = 'No se pudo cargar el directorio. ' + error.message;
+  }
+}
+async function github(path,token,method = 'GET',body) {
+  const response = await fetch('https://api.github.com/repos/' + githubRepo + path,{
+    method,
+    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer ' + token,'Content-Type':'application/json'},
+    body:body ? JSON.stringify(body) : undefined
+  });
+  if (!response.ok) throw new Error('GitHub devolvió HTTP ' + response.status + '. Comprueba el token y los permisos.');
+  return response.json();
+}
+async function save(next) {
+  if (!githubToken) throw new Error('Configura un token en el botón «Configurar GitHub» antes de guardar.');
+  if (saving) throw new Error('Ya hay una operación de guardado en curso.');
+  saving = true;
+  const token = githubToken;
+  try {
+    const synced = syncGroups(next);
+    const files = await directoryFiles(synced);
+    const head = await github('/git/ref/heads/main',token);
+    const parent = head.object.sha;
+    const commit = await github('/git/commits/' + parent,token);
+    const base = commit.tree.sha;
+    const root = await github('/git/trees/' + base,token);
+    const folder = root.tree.find(entry=>entry.path === 'tarjetas' && entry.type === 'tree');
+    if (!folder) throw new Error('No existe la carpeta de tarjetas en GitHub.');
+    const remote = await github('/git/trees/' + folder.sha,token);
+    const managed = remote.tree.filter(entry=>entry.path === 'index.json' || /^[a-f0-9]{32}-\d+\.md$/.test(entry.path));
+    const expected = new Map(await Promise.all([...loadedFiles].map(async ([path,value])=>[path.slice('tarjetas/'.length),await blobSha(value)])));
+    if (remote.truncated || managed.length !== expected.size || managed.some(entry=>expected.get(entry.path) !== entry.sha)) {
+      throw new Error('El directorio cambió en GitHub. Recarga la página cuando GitHub Pages publique la última versión.');
+    }
+    const tree = [];
+    for (const [path,content] of files) {
+      if (content !== loadedFiles.get(path)) tree.push({path,mode:'100644',type:'blob',content});
+    }
+    for (const path of loadedFiles.keys()) {
+      if (!files.has(path)) tree.push({path,mode:'100644',type:'blob',sha:null});
+    }
+    if (tree.length) {
+      const nextTree = await github('/git/trees',token,'POST',{base_tree:base,tree});
+      const nextCommit = await github('/git/commits',token,'POST',{
+        message:'Actualizar tarjetas del directorio',tree:nextTree.sha,parents:[parent]
+      });
+      await github('/git/refs/heads/main',token,'PATCH',{sha:nextCommit.sha,force:false});
+    }
+    clients = synced;
+    loadedFiles = files;
+    refreshServers();
+    render();
+    $('status').textContent = 'Cambios guardados en GitHub.';
+  } finally {
+    saving = false;
+  }
+}
+
 function element(tag,text,className) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -284,6 +335,7 @@ function refreshServers() {
   filter.replaceChildren(...options);
   filter.value = servers.has(current) ? current : '';
 }
+let visibleEmails = [];
 function render() {
   const query = normalize($('search').value.trim());
   const type = $('type').value;
@@ -293,6 +345,13 @@ function render() {
       normalize([c.name,l.server ?? c.server,l.namespace ?? '',group(l),l.type,l.url].join(' ')).includes(word)))
     .map(l => ({c,l})))
     .sort(compareCards);
+  const emails = new Map();
+  for (const {l} of shown) {
+    const email = l.urgentEmail?.trim();
+    if (email && !emails.has(email.toLowerCase())) emails.set(email.toLowerCase(),email);
+  }
+  visibleEmails = [...emails.values()];
+  $('copyEmails').disabled = visibleEmails.length === 0;
   const total = clients.reduce((sum,c)=>sum+c.links.length,0);
   $('count').textContent = shown.length + ' de ' + total + ' accesos · ' + clients.length + ' clientes';
   $('cards').replaceChildren();
@@ -369,14 +428,9 @@ function render() {
         '',
         link.href
       ].join('\n');
-      try {
-        await navigator.clipboard.writeText(markdown);
+      if (await copyText(markdown,'Copiar Markdown','Texto de la tarjeta')) {
         copy.textContent = 'Copiado';
         $('status').textContent = 'Tarjeta copiada: ' + title;
-      } catch {
-        $('markdownText').value = markdown;
-        $('markdownDialog').showModal();
-        $('markdownText').select();
       }
     };
     links.append(link,copy);
@@ -444,16 +498,42 @@ function openEditor(client, linkIndex) {
   $('editor').showModal();
   if (linkIndex !== undefined) $('fields').children[linkIndex].querySelector('[name=server]').focus();
 }
-window.addEventListener('storage', event => {
-  if (event.key?.startsWith(countPrefix)) render();
-});
+async function copyText(value,title,label) {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    $('markdownTitle').textContent = title;
+    $('copyLabel').textContent = label;
+    $('markdownText').value = value;
+    $('markdownDialog').showModal();
+    $('markdownText').select();
+    return false;
+  }
+}
+$('copyEmails').onclick = async () => {
+  if (await copyText(visibleEmails.join(', '),'Copiar correos visibles','Direcciones de correo')) {
+    $('status').textContent = 'Correos copiados: ' + visibleEmails.length;
+  }
+};
+$('githubAccess').onclick = () => {
+  $('githubToken').value = '';
+  $('githubDialog').showModal();
+};
+$('githubForm').onsubmit = event => {
+  if (event.submitter?.value === 'connect') {
+    githubToken = $('githubToken').value.trim();
+    $('status').textContent = githubToken ? 'Token cargado para esta sesión.' : 'Token eliminado de esta sesión.';
+  }
+  $('githubToken').value = '';
+};
 $('search').oninput = render;
 $('type').onchange = render;
 $('serverFilter').onchange = render;
 $('add').onclick = () => openEditor();
 $('cancel').onclick = () => $('editor').close();
 $('addLink').onclick = () => addField();
-$('form').onsubmit = event => {
+$('form').onsubmit = async event => {
   event.preventDefault();
   const id = editing ?? (Date.now().toString(36) + Math.random().toString(36).slice(2));
   const name = $('name').value.trim();
@@ -472,13 +552,13 @@ $('form').onsubmit = event => {
     if (logo && !isHttps(logo)) throw new Error('La URL del logo debe empezar por https://.');
     const client = {id,name,server,links,logo};
     if (!valid([client])) throw new Error('Indica un nombre y al menos un acceso con URL HTTP o HTTPS.');
-    save(editing === null ? [...clients,client] : clients.map(c=>c.id===id ? client : c));
+    await save(editing === null ? [...clients,client] : clients.map(c=>c.id===id ? client : c));
     $('editor').close();
   } catch (error) { $('error').textContent = error.message; }
 };
-$('remove').onclick = () => {
+$('remove').onclick = async () => {
   if (!confirm('¿Eliminar este cliente y sus accesos?')) return;
-  try { save(clients.filter(c=>c.id!==editing)); $('editor').close(); }
+  try { await save(clients.filter(c=>c.id!==editing)); $('editor').close(); }
   catch (error) { $('error').textContent = error.message; }
 };
 $('backup').onclick = () => {
@@ -497,8 +577,8 @@ $('file').onchange = async () => {
   try {
     const data = JSON.parse(await file.text());
     if (!valid(data)) throw new Error('Selecciona un JSON válido exportado desde este directorio.');
-    if (!confirm('¿Reemplazar el directorio por los ' + data.length + ' clientes del archivo?')) return;
-    save(data);
+    if (!confirm('¿Reemplazar el directorio público de GitHub por los ' + data.length + ' clientes del archivo?')) return;
+    await save(data);
     $('status').textContent = 'Directorio importado.';
   } catch (error) { $('status').textContent = error.message; }
 };
@@ -519,7 +599,6 @@ for (const initial of ['', '#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ']) {
   };
   alphabet.append(button);
 }
-refreshServers();
-render();
+loadDirectory();
 </script>
 </html>
