@@ -1,5 +1,5 @@
 <!-- tarjeta-json
-{"id":"37","name":"E-Shipping Containers","server":"Wnt87","logo":"","link":{"type":"Track & Trace","url":"https://eshipping.deiworld.es/csp/deiwcsp/deiw060001/WNDNewEShipping.csp","server":"Wnt87","group":"","namespace":"","contact":"","urgentEmail":""}}
+{"id":"37","name":"E-Shipping Containers","server":"","logo":"","link":{"type":"Track & Trace","url":"https://eshipping.deiworld.es/csp/deiwcsp/deiw060001/WNDNewEShipping.csp","server":"Wnt87","group":"","namespace":"","contact":"","urgentEmail":""}}
 -->
 
 # E-Shipping Containers · Track & Trace
