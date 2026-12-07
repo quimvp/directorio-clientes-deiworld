@@ -177,17 +177,26 @@ let refreshing = false;
 let loadedRevision = null;
 let loadedFiles = new Map();
 
+function urgentEmails(value) {
+  const unique = new Map();
+  for (const part of (value ?? '').split(/[,;]+/)) {
+    const email = part.trim();
+    const key = email.toLowerCase();
+    if (email && !unique.has(key)) unique.set(key,email);
+  }
+  return [...unique.values()];
+}
 function cardMarkdown(client,link) {
   const cleanLink = {
     type:link.type,url:link.url,server:link.server ?? client.server,
     group:group(link),namespace:link.namespace ?? '',contact:link.contact ?? '',
-    urgentEmail:link.urgentEmail ?? ''
+    urgentEmail:urgentEmails(link.urgentEmail).join(', ')
   };
   const record = {id:client.id,name:client.name,server:client.server,logo:logoFor(client),link:cleanLink};
   const json = JSON.stringify(record).replaceAll('<','\\u003c').replaceAll('>','\\u003e');
   const fields = [
     ['Grupo',cleanLink.group],['Servidor',cleanLink.server],['NameSpace',cleanLink.namespace],
-    ['Contacto',cleanLink.contact],['Correo',cleanLink.urgentEmail],['Logo',record.logo],['URL',cleanLink.url]
+    ['Contacto',cleanLink.contact],['Correo',urgentEmails(cleanLink.urgentEmail).join('; ')],['Logo',record.logo],['URL',cleanLink.url]
   ];
   return [
     '<!-- tarjeta-json',json,'-->','',
@@ -386,8 +395,9 @@ function render() {
     .sort(compareCards);
   const emails = new Map();
   for (const {l} of shown) {
-    const email = l.urgentEmail?.trim();
-    if (email && !emails.has(email.toLowerCase())) emails.set(email.toLowerCase(),email);
+    for (const email of urgentEmails(l.urgentEmail)) {
+      if (!emails.has(email.toLowerCase())) emails.set(email.toLowerCase(),email);
+    }
   }
   visibleEmails = [...emails.values()];
   $('copyEmails').disabled = visibleEmails.length === 0;
@@ -435,12 +445,14 @@ function render() {
       meta.append(row);
     }
     const emailRow = element('div','');
-    const emailValue = element('dd',l.urgentEmail ? '' : 'Pendiente');
-    if (l.urgentEmail) {
-      const emailLink = element('a',l.urgentEmail);
-      emailLink.href = 'mailto:' + encodeURIComponent(l.urgentEmail).replace('%40','@');
+    const addresses = urgentEmails(l.urgentEmail);
+    const emailValue = element('dd',addresses.length ? '' : 'Pendiente');
+    addresses.forEach((email,index) => {
+      if (index) emailValue.append(document.createTextNode('; '));
+      const emailLink = element('a',email);
+      emailLink.href = 'mailto:' + encodeURIComponent(email).replace('%40','@');
       emailValue.append(emailLink);
-    }
+    });
     emailRow.append(element('dt','Correo'),emailValue);
     meta.append(emailRow);
 
@@ -459,7 +471,7 @@ function render() {
     copy.type = 'button';
     copy.setAttribute('aria-label','Copiar Markdown de ' + title);
     copy.onclick = async () => {
-      const fields = [...details,['Correo',l.urgentEmail],['Dominio',domain],['Logo',logoUrl]];
+      const fields = [...details,['Correo',addresses.join('; ')],['Dominio',domain],['Logo',logoUrl]];
       const markdown = [
         heading.textContent,
         '',
@@ -516,11 +528,12 @@ function addField(link = {type:'ERP',url:''}, inheritedServer = '') {
   contact.value = link.contact ?? '';
   contactLabel.append(contact);
 
-  const urgentEmailLabel = element('label','Correo para notificaciones urgentes');
+  const urgentEmailLabel = element('label','Correos para notificaciones urgentes (separados por comas)');
   const urgentEmail = document.createElement('input');
   urgentEmail.type = 'email';
+  urgentEmail.multiple = true;
   urgentEmail.name = 'urgentEmail';
-  urgentEmail.value = link.urgentEmail ?? '';
+  urgentEmail.value = urgentEmails(link.urgentEmail).join(', ');
   urgentEmailLabel.append(urgentEmail);
   row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,groupLabel,contactLabel,urgentEmailLabel,remove);
   $('fields').append(row);
@@ -654,7 +667,7 @@ $('form').onsubmit = async event => {
     namespace: row.querySelector('[name=namespace]').value.trim(),
     group: row.querySelector('[name=group]').value.trim(),
     contact: row.querySelector('[name=contact]').value.trim(),
-    urgentEmail: row.querySelector('[name=urgentEmail]').value.trim()
+    urgentEmail: urgentEmails(row.querySelector('[name=urgentEmail]').value).join(', ')
   }));
   try {
     const logo = $('logo').value.trim();
