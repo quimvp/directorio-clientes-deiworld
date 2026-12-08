@@ -7,6 +7,7 @@ header{background:#102539;color:white;padding:42px max(5vw,20px) 36px}header .he
 main{width:min(1300px,90%);margin:26px auto}.toolbar,.actions,.card-top,.links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}
 button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padding:10px 13px;background:white;color:inherit}button{cursor:pointer}button:hover,a:hover{background:#d9f3ed}.primary{background:#006b5d;color:white;border-color:#006b5d;font-weight:650}.primary:hover{background:#00574c}.count{color:#475b6d}
 .directory{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;scroll-margin-top:12px}.alphabet{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:3px;padding:4px;background:white;border:1px solid #dfe7ed;border-radius:10px}.alphabet button{flex:none;padding:4px 5px;min-width:32px;min-height:29px;font-size:.81rem;font-weight:650;border-color:transparent}.alphabet button[aria-pressed=true]{background:#006b5d;color:white}.alphabet button:focus-visible{outline-offset:-2px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{display:flex;flex-direction:column;background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card-body{display:grid;grid-template-columns:minmax(0,1fr) 62px;align-items:center;gap:10px}.card-body .card-edit{justify-self:center}.meta a{color:#075547}.card-logo{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:62px;height:36px}.card-logo img{display:block;width:100%;height:100%;object-fit:contain}.card-logo img[hidden]{position:absolute;inset:0;visibility:hidden}.card h2{overflow-wrap:anywhere;flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:auto;padding-top:13px}.card-edit{background:#e4f4ef;border-color:#76aa9d;color:#075547}.card-edit:hover{background:#c9e8dd;border-color:#438979}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}#githubForm .github-remember{display:flex;align-items:center;gap:8px}#githubForm .github-forget{width:100%;margin-bottom:14px}#githubForm .github-actions{justify-content:flex-end;margin-top:12px}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}#markdownText{width:100%;resize:vertical;font:inherit;padding:10px;border:1px solid #c6d1da;border-radius:9px}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
+.save-progress{text-align:center;width:min(330px,90vw);padding:24px;margin:auto;box-shadow:0 16px 50px #10253955}.save-progress::backdrop{background:#10253988}.save-wheel{--progress:0%;display:grid;place-items:center;position:relative;isolation:isolate;width:104px;aspect-ratio:1;margin:18px auto;border-radius:50%;background:conic-gradient(#006b5d var(--progress),#dfe7ed 0);font-weight:750}.save-wheel::before{content:"";position:absolute;inset:9px;border-radius:50%;background:white;z-index:-1}.save-progress p{margin:0;min-height:1.5em}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <filter id="white-logo-alpha" color-interpolation-filters="sRGB">
@@ -24,6 +25,13 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <section class="grid" id="cards" aria-label="Clientes"></section>
 <nav id="alphabet" class="alphabet" aria-label="Filtrar clientes por inicial"></nav>
 </div></main>
+<dialog id="saveProgress" class="save-progress" aria-labelledby="saveProgressTitle">
+  <h2 id="saveProgressTitle">Guardando en GitHub</h2>
+  <div id="saveWheel" class="save-wheel" role="progressbar" aria-labelledby="saveProgressTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <span id="savePercent" aria-hidden="true">0 %</span>
+  </div>
+  <p id="saveStage" role="status"></p>
+</dialog>
 <dialog id="editor"><form id="form"><h2 id="modalTitle"></h2>
 <label>Nombre del cliente<input id="name" required></label>
 <label>URL del logo<input type="url" id="logo" placeholder="https://…"></label><p class="meta">Si varias tarjetas tienen el mismo grupo, edita el NameSpace, el contacto y el correo urgente en la primera del directorio.</p><div id="fields"></div><button type="button" id="addLink">+ Acceso</button>
@@ -240,7 +248,16 @@ function assemble(records) {
   if (!valid(directory)) throw new Error('Las tarjetas publicadas tienen datos inválidos.');
   return directory;
 }
+function setSaveProgress(percent,stage) {
+  const ring = $('saveWheel');
+  ring.style.setProperty('--progress',percent + '%');
+  ring.setAttribute('aria-valuenow',String(percent));
+  $('savePercent').textContent = percent + ' %';
+  if ($('saveStage').textContent !== stage) $('saveStage').textContent = stage;
+}
+$('saveProgress').addEventListener('cancel',event=>event.preventDefault());
 async function loadDirectory(revision = null, afterSave = false) {
+  let reportReads = afterSave;
   const previousRevision = loadedRevision;
   if (!revision) $('status').textContent = 'Cargando tarjetas de GitHub…';
   try {
@@ -256,9 +273,14 @@ async function loadDirectory(revision = null, afterSave = false) {
         !names.every(name=>typeof name === 'string' && /^[a-f0-9]{32}-\d+\.md$/.test(name))) {
       throw new Error('El índice de tarjetas no es válido.');
     }
+    let received = 0;
     const entries = await Promise.all(names.map(async name => {
       const path = 'tarjetas/' + name;
-      return [path,await read(path)];
+      const markdown = await read(path);
+      received++;
+      if (reportReads) setSaveProgress(65 + Math.floor(33 * received / names.length),
+        'Tarjetas recuperadas: ' + received + ' de ' + names.length);
+      return [path,markdown];
     }));
     if (revision && !afterSave && (saving || loadedRevision !== previousRevision || document.querySelector('dialog[open]'))) return false;
     clients = syncGroups(assemble(entries.map(([,markdown])=>readCard(markdown))));
@@ -270,6 +292,7 @@ async function loadDirectory(revision = null, afterSave = false) {
     $('status').textContent = revision ? 'Directorio actualizado desde GitHub.' : '';
     return true;
   } catch (error) {
+    reportReads = false;
     $('status').textContent = (revision ? 'No se pudo actualizar. ' : 'No se pudo cargar el directorio. ') + error.message;
     return false;
   }
@@ -306,8 +329,11 @@ async function save(next) {
   saving = true;
   const token = githubToken;
   try {
+    setSaveProgress(0,'Preparando los cambios…');
+    $('saveProgress').showModal();
     const synced = syncGroups(next);
     const files = await directoryFiles(synced);
+    setSaveProgress(10,'Conectando con GitHub…');
     const head = await github('/git/ref/heads/main',token);
     const parent = head.object.sha;
     const commit = await github('/git/commits/' + parent,token);
@@ -316,6 +342,7 @@ async function save(next) {
     const folder = root.tree.find(entry=>entry.path === 'tarjetas' && entry.type === 'tree');
     if (!folder) throw new Error('No existe la carpeta de tarjetas en GitHub.');
     const remote = await github('/git/trees/' + folder.sha,token);
+    setSaveProgress(25,'Comprobando las tarjetas en GitHub…');
     const managed = remote.tree.filter(entry=>entry.path === 'index.json' || /^[a-f0-9]{32}-\d+\.md$/.test(entry.path));
     const expected = new Map(await Promise.all([...loadedFiles].map(async ([path,value])=>[path.slice('tarjetas/'.length),await blobSha(value)])));
     if (remote.truncated || managed.length !== expected.size || managed.some(entry=>expected.get(entry.path) !== entry.sha)) {
@@ -330,15 +357,20 @@ async function save(next) {
     }
     let revision = parent;
     if (tree.length) {
+      setSaveProgress(35,'Enviando las tarjetas modificadas…');
       const nextTree = await github('/git/trees',token,'POST',{base_tree:base,tree});
+      setSaveProgress(45,'Creando la revisión de GitHub…');
       const nextCommit = await github('/git/commits',token,'POST',{
         message:'Actualizar tarjetas del directorio',tree:nextTree.sha,parents:[parent]
       });
+      setSaveProgress(55,'Publicando los cambios en GitHub…');
       await github('/git/refs/heads/main',token,'PATCH',{sha:nextCommit.sha,force:false});
       revision = nextCommit.sha;
     }
     $('status').textContent = 'Cambios guardados. Actualizando todas las tarjetas…';
+    setSaveProgress(65,'Recuperando las tarjetas desde GitHub…');
     if (await loadDirectory(revision,true)) {
+      setSaveProgress(100,'Guardado y actualización completados.');
       $('status').textContent = 'Cambios guardados en GitHub. Todas las tarjetas están actualizadas.';
     } else {
       clients = synced;
@@ -349,6 +381,7 @@ async function save(next) {
       $('status').textContent = 'Cambios guardados en GitHub. Se volverá a intentar actualizar el directorio automáticamente.';
     }
   } finally {
+    $('saveProgress').close();
     saving = false;
   }
 }
