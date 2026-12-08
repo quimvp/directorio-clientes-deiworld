@@ -240,7 +240,7 @@ function assemble(records) {
   if (!valid(directory)) throw new Error('Las tarjetas publicadas tienen datos inválidos.');
   return directory;
 }
-async function loadDirectory(revision = null) {
+async function loadDirectory(revision = null, afterSave = false) {
   const previousRevision = loadedRevision;
   if (!revision) $('status').textContent = 'Cargando tarjetas de GitHub…';
   try {
@@ -260,7 +260,7 @@ async function loadDirectory(revision = null) {
       const path = 'tarjetas/' + name;
       return [path,await read(path)];
     }));
-    if (revision && (saving || loadedRevision !== previousRevision || (previousRevision && document.querySelector('dialog[open]')))) return false;
+    if (revision && !afterSave && (saving || loadedRevision !== previousRevision || document.querySelector('dialog[open]'))) return false;
     clients = syncGroups(assemble(entries.map(([,markdown])=>readCard(markdown))));
     loadedRevision = revision;
     loadedFiles = new Map([...entries,[indexPath,index]]);
@@ -337,12 +337,17 @@ async function save(next) {
       await github('/git/refs/heads/main',token,'PATCH',{sha:nextCommit.sha,force:false});
       revision = nextCommit.sha;
     }
-    clients = synced;
-    loadedFiles = files;
-    loadedRevision = revision;
-    refreshServers();
-    render();
-    $('status').textContent = 'Cambios guardados en GitHub.';
+    $('status').textContent = 'Cambios guardados. Actualizando todas las tarjetas…';
+    if (await loadDirectory(revision,true)) {
+      $('status').textContent = 'Cambios guardados en GitHub. Todas las tarjetas están actualizadas.';
+    } else {
+      clients = synced;
+      loadedFiles = files;
+      loadedRevision = null;
+      refreshServers();
+      render();
+      $('status').textContent = 'Cambios guardados en GitHub. Se volverá a intentar actualizar el directorio automáticamente.';
+    }
   } finally {
     saving = false;
   }
