@@ -566,12 +566,19 @@ function addField(link = {type:'ERP',url:''}, inheritedServer = '') {
   contact.value = link.contact ?? '';
   contactLabel.append(contact);
 
-  const urgentEmailLabel = element('label','Correos para notificaciones urgentes (separados por comas)');
+  const urgentEmailLabel = element('label','Correos para notificaciones urgentes (separados por punto y coma)');
   const urgentEmail = document.createElement('input');
-  urgentEmail.type = 'email';
-  urgentEmail.multiple = true;
   urgentEmail.name = 'urgentEmail';
-  urgentEmail.value = urgentEmails(link.urgentEmail).join(', ');
+  urgentEmail.value = urgentEmails(link.urgentEmail).join('; ');
+  const emailValidator = document.createElement('input');
+  emailValidator.type = 'email';
+  urgentEmail.oninput = () => {
+    const validEmails = urgentEmails(urgentEmail.value).every(email => {
+      emailValidator.value = email;
+      return emailValidator.validity.valid;
+    });
+    urgentEmail.setCustomValidity(validEmails ? '' : 'Introduce direcciones válidas separadas por punto y coma.');
+  };
   urgentEmailLabel.append(urgentEmail);
   row.append(kindLabel,urlLabel,serverLabel,namespaceLabel,groupLabel,contactLabel,urgentEmailLabel,remove);
   $('fields').append(row);
