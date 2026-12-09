@@ -19,7 +19,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, grupo, servidor o NameSpace…">
 <select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
 <select id="serverFilter" aria-label="Servidor"><option value="">Todos los servidores</option></select>
-<button id="missingContactFilter" type="button" aria-pressed="false" title="Mostrar tarjetas sin contacto o sin correo de urgencias"><span aria-hidden="true">⚠</span> Datos pendientes</button><button id="copyEmails" disabled>Correos para CCO</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="missingContactFilter" type="button" aria-pressed="false" title="Mostrar tarjetas sin contacto o sin correo de urgencias"><span aria-hidden="true">⚠</span> Datos pendientes</button><button id="copyEmails" type="button">Correos para CCO</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="add" disabled class="primary">+ Cliente</button></div>
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><div class="directory">
 <section class="grid" id="cards" aria-label="Clientes"></section>
@@ -443,7 +443,6 @@ function render() {
     }
   }
   visibleEmails = [...emails.values()];
-  $('copyEmails').disabled = visibleEmails.length === 0;
   const total = clients.reduce((sum,c)=>sum+c.links.length,0);
   $('count').textContent = shown.length + ' de ' + total + ' accesos · ' + clients.length + ' clientes';
   $('cards').replaceChildren();
@@ -647,13 +646,17 @@ function showCopyDialog(value,title,label,showCopy = false) {
   $('copyLabel').textContent = label;
   $('markdownText').value = value;
   $('copyCco').hidden = !showCopy;
+  $('copyCco').disabled = !value;
   $('copyCco').textContent = 'Copiar';
   $('markdownDialog').showModal();
   $('markdownText').focus();
   $('markdownText').select();
 }
 $('copyEmails').onclick = () => {
-  showCopyDialog(visibleEmails.join('; '),'Correos para CCO','Direcciones de correo',true);
+  const label = visibleEmails.length
+    ? 'Direcciones de correo'
+    : 'Las tarjetas visibles no tienen correos de urgencias.';
+  showCopyDialog(visibleEmails.join('; '),'Correos para CCO',label,true);
 };
 $('copyCco').onclick = async () => {
   try {
