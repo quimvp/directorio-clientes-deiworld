@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#152338;font:15px system-ui,sans-serif}
 header{background:#102539;color:white;padding:42px max(5vw,20px) 36px}header .header-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 20px}header .header-logo{display:block;justify-self:end;width:clamp(96px,22vw,260px);height:auto;filter:url(#white-logo-alpha)}h1{font-size:clamp(2rem,5vw,3.8rem);letter-spacing:-.05em;margin:0}header p{color:#c3d6e5;margin:0}.header-clock{justify-self:end;align-self:start;color:#c3d6e5;text-align:right;font-size:.86rem;font-variant-numeric:tabular-nums}
-main{width:min(1300px,90%);margin:26px auto}.toolbar,.actions,.card-top,.links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}
+main{width:min(1300px,90%);margin:26px auto}.toolbar,.actions,.card-top,.links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}#missingContactFilter[aria-pressed=true]{background:#ffed9c;border-color:#a86a06}
 button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padding:10px 13px;background:white;color:inherit}button{cursor:pointer}button:hover,a:hover{background:#d9f3ed}.primary{background:#006b5d;color:white;border-color:#006b5d;font-weight:650}.primary:hover{background:#00574c}.count{color:#475b6d}
 .directory{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;scroll-margin-top:12px}.alphabet{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:3px;padding:4px;background:white;border:1px solid #dfe7ed;border-radius:10px}.alphabet button{flex:none;padding:4px 5px;min-width:32px;min-height:29px;font-size:.81rem;font-weight:650;border-color:transparent}.alphabet button[aria-pressed=true]{background:#006b5d;color:white}.alphabet button:focus-visible{outline-offset:-2px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px}.card{display:flex;flex-direction:column;background:white;border:1px solid #dfe7ed;border-radius:15px;padding:17px;box-shadow:0 2px 3px #15233808}.card.is-selected{background:#ffed9c;border-color:#a86a06;box-shadow:0 0 0 3px #d3972855}.card.is-editing{background:#d6f4e9;border-color:#087864;box-shadow:0 0 0 3px #08786455}#editor::backdrop{background:#10253955}.card-top{flex-wrap:nowrap;align-items:flex-start}.initial{background:#dbf4ee;color:#006051;border-radius:10px;padding:8px;min-width:40px;text-align:center;font-weight:750}.card-body{display:grid;grid-template-columns:minmax(0,1fr) 62px;align-items:center;gap:10px}.card-body .card-edit{justify-self:center}.meta a{color:#075547}.card-logo{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:62px;height:36px}.card-logo img{display:block;width:100%;height:100%;object-fit:contain}.card-logo img[hidden]{position:absolute;inset:0;visibility:hidden}.card h2{overflow-wrap:anywhere;flex:1;font-size:1.04rem;margin:4px 0}.card button{padding:5px 8px;font-size:.81rem}.meta{color:#506677;font-size:.83rem;margin:8px 0;overflow-wrap:anywhere}.links{margin-top:auto;padding-top:13px}.card-edit{background:#e4f4ef;border-color:#76aa9d;color:#075547}.card-edit:hover{background:#c9e8dd;border-color:#438979}.links a{background:#edf4f8;color:#193e59;text-decoration:none;padding:7px 10px;border-radius:7px;font-size:.86rem}.links a:hover{background:#d9f3ed}dialog{border:0;border-radius:15px;width:min(650px,94vw);max-height:90vh;padding:24px;color:inherit}#githubForm .github-remember{display:flex;align-items:center;gap:8px}#githubForm .github-forget{width:100%;margin-bottom:14px}#githubForm .github-actions{justify-content:flex-end;margin-top:12px}dialog::backdrop{background:#102539aa}dialog h2{margin-top:0}#markdownText{width:100%;resize:vertical;font:inherit;padding:10px;border:1px solid #c6d1da;border-radius:9px}label{display:grid;gap:4px;margin-bottom:12px}fieldset{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:8px;border:1px solid #dfe7ed;border-radius:10px;margin:0 0 10px;padding:10px}fieldset label{margin:0}.meta div{margin:5px 0}.meta dt,.meta dd{display:inline;margin:0}.meta dt{font-weight:650;margin-right:6px}fieldset input{width:100%;min-width:0}.error{color:#9e2626}.danger{color:#9e2626}:focus-visible{outline:3px solid #009482;outline-offset:2px}@media(max-width:520px){fieldset{grid-template-columns:1fr}}
 .save-progress{text-align:center;width:min(330px,90vw);padding:24px;margin:auto;box-shadow:0 16px 50px #10253955}.save-progress::backdrop{background:#10253988}.save-wheel{--progress:0%;display:grid;place-items:center;position:relative;isolation:isolate;width:104px;aspect-ratio:1;margin:18px auto;border-radius:50%;background:conic-gradient(#006b5d var(--progress),#dfe7ed 0);font-weight:750}.save-wheel::before{content:"";position:absolute;inset:9px;border-radius:50%;background:white;z-index:-1}.save-progress p{margin:0;min-height:1.5em}
@@ -19,7 +19,7 @@ button,input,select{font:inherit;border:1px solid #c6d1da;border-radius:9px;padd
 <input id="search" type="search" aria-label="Buscar clientes" placeholder="Buscar por cliente, dominio, grupo, servidor o NameSpace…">
 <select id="type" aria-label="Tipo de acceso"><option value="">Todos los accesos</option><option>ERP</option><option>Track &amp; Trace</option><option>AbleTrans</option><option>CRM</option><option>Acceso IP</option><option>Portal</option></select>
 <select id="serverFilter" aria-label="Servidor"><option value="">Todos los servidores</option></select>
-<button id="copyEmails" disabled>Correos para CCO</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="missingContactFilter" type="button" aria-pressed="false" title="Mostrar tarjetas sin contacto o sin correo de urgencias"><span aria-hidden="true">⚠</span> Datos pendientes</button><button id="copyEmails" disabled>Correos para CCO</button><button id="githubAccess">Configurar GitHub</button><button id="backup" disabled>Exportar JSON</button><button id="restore" disabled>Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="add" disabled class="primary">+ Cliente</button></div>
 <p class="count" id="count" aria-live="polite"></p><p id="status" role="status"></p><div class="directory">
 <section class="grid" id="cards" aria-label="Clientes"></section>
@@ -397,6 +397,7 @@ function element(tag,text,className) {
 }
 const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 let selectedInitial = '';
+let onlyIncompleteContacts = false;
 const clientInitial = name => {
   const first = Array.from(name.trim().normalize('NFC'))[0] ?? '';
   const upper = first.toUpperCase();
@@ -430,7 +431,8 @@ function render() {
   const type = $('type').value;
   const server = $('serverFilter').value;
   const shown = clients.filter(c => !selectedInitial || clientInitial(c.name) === selectedInitial).flatMap(c => c.links
-    .filter(l => (!type || l.type === type) && (!server || serverKey(linkServer(c,l)) === server) && query.split(/\s+/).every(word =>
+    .filter(l => (!onlyIncompleteContacts || !l.contact?.trim() || urgentEmails(l.urgentEmail).length === 0) &&
+      (!type || l.type === type) && (!server || serverKey(linkServer(c,l)) === server) && query.split(/\s+/).every(word =>
       normalize([c.name,l.server ?? c.server,l.namespace ?? '',group(l),l.type,l.url].join(' ')).includes(word)))
     .map(l => ({c,l})))
     .sort(compareCards);
@@ -732,6 +734,11 @@ $('forgetGitHub').onclick = () => {
 $('search').oninput = render;
 $('type').onchange = render;
 $('serverFilter').onchange = render;
+$('missingContactFilter').onclick = () => {
+  onlyIncompleteContacts = !onlyIncompleteContacts;
+  $('missingContactFilter').setAttribute('aria-pressed',String(onlyIncompleteContacts));
+  render();
+};
 $('add').onclick = () => openEditor();
 $('cancel').onclick = () => $('editor').close();
 $('editor').addEventListener('close', () => {
